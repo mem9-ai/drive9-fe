@@ -43,8 +43,21 @@
                     </div>
                 </section>
 
-                <section class="faq-item">
+                <section class="faq-item" id="persistent-tools">
                     <p class="faq-number">03</p>
+                    <div class="faq-copy">
+                        <h2>Just Bash and AI SDK tools</h2>
+                        <p>
+                            Keep working files across fresh tool instances with the existing <code>drive9/just-bash</code> adapter and <code>bash-tool</code>. The <a href="https://github.com/mem9-ai/drive9/blob/main/docs/guides/bash-tool-integration.md" target="_blank" rel="noreferrer">integration guide</a> walks through workspace creation, a runnable example, and reconnecting to persisted files. No FUSE mount or model call is required for the example.
+                        </p>
+                        <p>
+                            Start with the <a href="/skill.md">Drive9 CLI instructions</a> if you need a workspace. For managed hosting, use <a href="https://docs.pingcap.com/tidbcloud-filesystem/" target="_blank" rel="noreferrer">TiDB Cloud Filesystem</a> and its region endpoint and filesystem token. This is a separate resource; switching endpoints does not move your files or convert your credentials.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="faq-item">
+                    <p class="faq-number">04</p>
                     <div class="faq-copy">
                         <h2>Where do I start?</h2>
                         <p>
