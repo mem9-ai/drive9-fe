@@ -50,7 +50,7 @@ export async function prepareDiscovery(destination, siteDirectory, context) {
       resolve(siteDirectory, "llms.txt"),
       "# Drive9\n\nDrive9 provides persistent files and a data workspace for developers and agents. Availability and limits are documented on each product page.\n\n## Workspace\n" +
         publicUrls.map((url) => "- " + url).join("\n") +
-        "\n\n## Product documentation\n- https://drive9.ai/sdk.html\n- https://drive9.ai/skill.md\n- https://drive9.ai/security.html\n",
+        "\n\n## Product documentation\n- https://drive9.ai/sdk.html\n- https://drive9.ai/sdk.html#persistent-tools (Just Bash and AI SDK tools)\n- https://drive9.ai/skill.md\n- https://drive9.ai/security.html\n",
     );
     const home = resolve(siteDirectory, "index.html");
     const html = await readFile(home, "utf8");
