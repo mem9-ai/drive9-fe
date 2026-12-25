@@ -63,9 +63,9 @@
             </p>
 
             <section>
-                <h2>The problem: torn multi-file writes in shared agent workspaces</h2>
+                <h2>The problem: torn in-place multi-file writes in shared agent workspaces</h2>
                 <p>
-                    Coding, release, and data agents rarely write a single file in isolation. An agent updates <code>manifest.json</code> and <code>RELEASE_NOTES.md</code> together, regenerates an index alongside dozens of shards, or rewrites a config file and its lockfile. On raw S3 buckets, NFS/EFS mounts, or sequential REST calls, a crash or concurrent edit halfway through leaves a <strong>torn workspace</strong>: file A reflects version 3 while file B is stuck on version 2.
+                    Coding, release, and data agents rarely write a single file in isolation. An agent updates <code>manifest.json</code> and <code>RELEASE_NOTES.md</code> together, regenerates an index alongside dozens of shards, or rewrites a config file and its lockfile. Unless every agent and tool agrees on custom versioned directories plus an atomic pointer/symlink swap, sequential in-place writes over object storage, NFS/EFS mounts, or REST calls leave a <strong>torn workspace</strong> whenever a run crashes or conflicts halfway through: file A reflects version 3 while file B stays on version 2.
                 </p>
             </section>
 
@@ -199,15 +199,15 @@ if client.IsMergeConflict(err) {
                         </thead>
                         <tbody>
                             <tr>
-                                <td>Raw S3 / Object PUTs</td>
-                                <td>No (per-key eventual visibility)</td>
-                                <td>Single-key ETag only</td>
+                                <td>In-place S3 / Object PUTs (no custom pointer swap)</td>
+                                <td>No (per-key visibility as each PUT lands)</td>
+                                <td>Single-key conditional ETag only</td>
                                 <td>Yes</td>
                             </tr>
                             <tr>
-                                <td>Shared NFS / EFS Mount</td>
-                                <td>No (readers see half-written trees)</td>
-                                <td>Last-writer overwrites silently</td>
+                                <td>In-place shared NFS / POSIX writes</td>
+                                <td>No (unless restructured as versioned dir + symlink rename)</td>
+                                <td>Last-writer overwrites unless custom locks exist</td>
                                 <td>Yes</td>
                             </tr>
                             <tr>
@@ -218,7 +218,7 @@ if client.IsMergeConflict(err) {
                             </tr>
                             <tr>
                                 <td><strong>Drive9 <code>client.transaction</code></strong></td>
-                                <td><strong>Yes (LayerFS + single TiDB commit)</strong></td>
+                                <td><strong>Yes (LayerFS + single TiDB commit on existing paths)</strong></td>
                                 <td><strong>Write-set <code>409 MERGE_CONFLICT</code></strong></td>
                                 <td><strong>Yes (any directory, binary, or workspace tree)</strong></td>
                             </tr>
