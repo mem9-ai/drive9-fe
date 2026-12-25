@@ -54,8 +54,8 @@ drive9 umount --require-drain ~/drive9-workspace
 When parallel agents edit overlapping files (such as competing code patches or refactors), isolate each attempt in a LayerFS branch instead of mutating Main in place:
 
 ```bash
-drive9 fs layer create :/ --name agent-a
-drive9 fs layer create :/ --name agent-b
+drive9 fs layer create --name agent-a :/
+drive9 fs layer create --name agent-b :/
 
 # Operate on a layer via FUSE mount or direct CLI flags
 drive9 mount --layer agent-a ./work-a
