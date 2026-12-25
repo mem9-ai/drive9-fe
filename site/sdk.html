@@ -3,9 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SDK — drive9</title>
+    <title>TypeScript &amp; Go SDKs — drive9</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Build on drive9 with SDKs for Go, Python, TypeScript, and Rust. Use the SDK when you want to integrate drive9 directly into your own tools and services.">
+    <meta name="description" content="Build on Drive9 with TypeScript (npm install drive9) and Go SDKs, including atomic multi-file filesystem transactions (client.transaction), LayerFS views, and virtual bash.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/sdk.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="TypeScript &amp; Go SDKs — drive9">
+    <meta property="og:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file filesystem transactions (client.transaction), and Copy-on-Write LayerFS views.">
+    <meta property="og:url" content="https://drive9.ai/sdk.html">
+    <meta property="og:image" content="https://drive9.ai/og-transactions.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TypeScript &amp; Go SDKs — drive9">
+    <meta name="twitter:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file filesystem transactions (client.transaction), and Copy-on-Write LayerFS views.">
+    <meta name="twitter:image" content="https://drive9.ai/og-transactions.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Drive9 SDKs",
+      "url": "https://drive9.ai/sdk.html",
+      "description": "TypeScript and Go SDK documentation for Drive9 persistent AI agent workspaces, atomic multi-file transactions (client.transaction), and LayerFS branches."
+    }
+    </script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,16 +42,16 @@
             <h1>SDKs for drive9.</h1>
 
             <p class="secondary-intro faq-intro">
-                Build on drive9 directly with SDKs for Go, Python, TypeScript, and Rust. Use the SDK when you want to integrate drive9 into your own tools and services. If you want an agent to set itself up, start from the homepage instruction instead.
+                Build on drive9 directly from TypeScript/JavaScript (<code>npm install drive9</code>) and Go (<code>github.com/mem9-ai/drive9/pkg/client</code>), with multi-file filesystem transactions, isolated LayerFS views, event streaming, and a persistent virtual shell adapter.
             </p>
 
             <div class="faq-list">
                 <section class="faq-item">
                     <p class="faq-number">01</p>
                     <div class="faq-copy">
-                        <h2>Supported languages</h2>
+                        <h2>Packages &amp; installation</h2>
                         <p>
-                            drive9 currently exposes SDKs for Go, Python, TypeScript, and Rust. They are meant for direct programmatic access from your own applications, automations, and internal tools.
+                            Install the TypeScript/Node.js SDK via <code>npm install drive9</code> (includes <code>drive9/just-bash</code> for in-process shell agents), or import <code>github.com/mem9-ai/drive9/pkg/client</code> in Go. Python and Rust workflows can mount a workspace directly or connect over REST and stdio MCP.
                         </p>
                     </div>
                 </section>
@@ -36,9 +59,9 @@
                 <section class="faq-item">
                     <p class="faq-number">02</p>
                     <div class="faq-copy">
-                        <h2>When should I use the SDK?</h2>
+                        <h2>Atomic multi-file transactions (<code>client.transaction</code>)</h2>
                         <p>
-                            Use the SDK when you want to build directly on drive9 as a developer. If you want an agent to install and configure drive9 for itself, use <a href="https://drive9.ai/skill.md">skill.md</a> from the homepage instead of starting with the SDK.
+                            Stage multiple file and directory writes on an isolated Copy-on-Write view and publish them in one server commit via <code>client.transaction(async tx =&gt; { ... })</code> in TypeScript or <code>cli.Transaction(ctx, func(tx *client.Tx) error { ... })</code> in Go. Pre-commit failures and <code>409 MERGE_CONFLICT</code> rejections discard staged files without polluting <code>main</code>. Read the <a href="/filesystem-transactions.html">Filesystem Transactions guide</a> for verified traces and failure boundaries.
                         </p>
                     </div>
                 </section>
@@ -46,9 +69,19 @@
                 <section class="faq-item">
                     <p class="faq-number">03</p>
                     <div class="faq-copy">
-                        <h2>Where do I start?</h2>
+                        <h2>When to use SDK vs. Skill / CLI / MCP</h2>
                         <p>
-                            Start with the <a href="https://github.com/mem9-ai/drive9/blob/main/README.md" target="_blank" rel="noreferrer">README</a> for installation, authentication, and usage details. Full examples and language-specific packages belong in the docs and source repository, not on the landing page.
+                            Use the SDK when embedding Drive9 inside your own agent harness, orchestrator, or backend service. If you want an autonomous coding agent to configure Drive9 for itself, point it at <a href="https://drive9.ai/skill.md">skill.md</a> or see <a href="/multi-agent-workspaces.html">Multi-Agent Workspaces</a>.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="faq-item">
+                    <p class="faq-number">04</p>
+                    <div class="faq-copy">
+                        <h2>Source &amp; integration guides</h2>
+                        <p>
+                            Browse the full API reference in <a href="https://github.com/mem9-ai/drive9/blob/main/clients/drive9-js/README.md" target="_blank" rel="noreferrer"><code>clients/drive9-js/README.md</code></a> and the <a href="https://github.com/mem9-ai/drive9/blob/main/README.md" target="_blank" rel="noreferrer">Drive9 repository</a> (Apache-2.0).
                         </p>
                     </div>
                 </section>
@@ -59,6 +92,10 @@
             <div class="footer-brand">drive9</div>
             <nav class="footer-links" aria-label="Footer">
                 <a href="/">Home</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
+                <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
                 <span class="footer-sep">/</span>
                 <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>

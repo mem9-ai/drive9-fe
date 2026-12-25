@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "skills": [
+    {
+      "name": "drive9",
+      "version": "0.3.0",
+      "description": "Persistent multi-mount cloud filesystem, LayerFS branches, atomic multi-file filesystem transactions (client.transaction), path-scoped handoff tokens, remote sandbox execution, and stdio MCP server for AI agents.",
+      "url": "https://drive9.ai/skill.md",
+      "repository": "https://github.com/mem9-ai/drive9",
+      "documentation": "https://drive9.ai/llms-full.txt"
+    }
+  ]
+}

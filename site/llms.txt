@@ -1,15 +1,18 @@
 # Drive9
 
-> Persistent cloud filesystem and workspace runtime for AI agents, built on TiDB and object storage. Decouples durable workspace files from disposable sandboxes via multi-mount FUSE workspaces, Copy-on-Write LayerFS branches for parallel multi-agent attempts, path-scoped delegated handoff tokens, remote execution (`drive9 exec`), and a built-in stdio MCP server (`drive9 mcp`).
+> Persistent cloud filesystem and workspace runtime for AI agents, built on TiDB and object storage. Decouples durable workspace files from disposable sandboxes via multi-mount FUSE workspaces, atomic multi-file filesystem transactions (`client.transaction` in TypeScript and `Client.Transaction` in Go), Copy-on-Write LayerFS branches for parallel multi-agent attempts, path-scoped delegated handoff tokens, remote execution (`drive9 exec`), and a built-in stdio MCP server (`drive9 mcp`).
 
 - Open-source repository (Apache-2.0): https://github.com/mem9-ai/drive9
 - Full LLM & Agent reference: https://drive9.ai/llms-full.txt
 
 ## Product & Developer Documentation
-- https://drive9.ai/skill.md (Agent Skill v0.3.0: CLI, multi-mount, LayerFS, scoped tokens, exec, MCP)
-- https://drive9.ai/sdk.html (TypeScript & Go SDKs)
+- https://drive9.ai/skill.md (Agent Skill v0.3.0: CLI, multi-mount, LayerFS, filesystem transactions, scoped tokens, exec, MCP)
+- https://drive9.ai/filesystem-transactions.html (Atomic multi-file staging, `409 MERGE_CONFLICT` trace, and `TransactionOutcomeUnknownError` boundaries)
+- https://drive9.ai/multi-agent-workspaces.html (Shared multi-mount SSE workspaces vs. Copy-on-Write LayerFS branches)
+- https://drive9.ai/sdk.html (TypeScript `npm install drive9` & Go `pkg/client` SDKs)
 - https://drive9.ai/security.html (Tenant isolation, encryption, and Vault boundaries)
 - https://drive9.ai/faq.html (Operating boundaries & quickstart FAQ)
 - https://github.com/mem9-ai/drive9/blob/main/README.md (Architecture, FUSE profiles, and LayerFS overview)
+- https://github.com/mem9-ai/drive9/blob/main/clients/drive9-js/README.md#atomic-multi-file-staging-clienttransaction (TypeScript `client.transaction` reference)
 - https://github.com/mem9-ai/drive9/blob/main/docs/guides/runtime-exec.md (Remote sandbox execution guide)
 - https://github.com/mem9-ai/drive9/blob/main/docs/guides/mcp-and-agent-platforms.md (MCP setup for Claude Code, Codex, Cursor, OpenHands)

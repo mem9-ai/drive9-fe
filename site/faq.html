@@ -13,9 +13,11 @@
     <meta property="og:title" content="FAQ — drive9">
     <meta property="og:description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
     <meta property="og:url" content="https://drive9.ai/faq.html">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://drive9.ai/og-default.png">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="FAQ — drive9">
-    <meta name="twitter:description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
+    <meta name="twitter:description" content="Frequently asked questions about drive9 durability, setup, filesystem transactions, multi-agent branches, security, and operating boundaries.">
+    <meta name="twitter:image" content="https://drive9.ai/og-default.png">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -67,6 +69,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "drive9 protects storage, transport, and access boundaries before data reaches the agent process. Once data is intentionally provided to an agent, the agent and its runtime environment are responsible for how that data is used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does drive9 prevent partial writes when an agent fails or conflicts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use client.transaction in the TypeScript or Go SDK (or explicit Copy-on-Write LayerFS branches via drive9 fs layer) to stage multi-file edits off the main workspace. Pre-commit errors and 409 MERGE_CONFLICT rejections discard staged writes so half-finished files do not leak onto main."
           }
         }
       ]
@@ -148,6 +158,16 @@
                         </p>
                     </div>
                 </section>
+
+                <section class="faq-item">
+                    <p class="faq-number">07</p>
+                    <div class="faq-copy">
+                        <h2>How does drive9 prevent partial writes when an agent fails or conflicts?</h2>
+                        <p>
+                            Use <a href="/filesystem-transactions.html"><code>client.transaction</code></a> in the TypeScript or Go SDK (or explicit Copy-on-Write branches via <a href="/multi-agent-workspaces.html"><code>drive9 fs layer</code></a>) to stage multi-file edits off the main workspace. Pre-commit errors and <code>409 MERGE_CONFLICT</code> rejections discard staged writes so half-finished files do not leak onto <code>main</code>.
+                        </p>
+                    </div>
+                </section>
             </div>
         </article>
 
@@ -155,6 +175,10 @@
             <div class="footer-brand">drive9</div>
             <nav class="footer-links" aria-label="Footer">
                 <a href="/">Home</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
+                <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
                 <span class="footer-sep">/</span>
                 <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>

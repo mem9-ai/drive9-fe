@@ -80,6 +80,26 @@ drive9 ctx add --name handoff --server https://api.drive9.ai --api-key "$(cat /t
 drive9 ctx use handoff
 ```
 
+### C. Atomic Multi-File Filesystem Transactions (`client.transaction` / `Client.Transaction`)
+
+When an SDK caller or agent updates multiple files that must publish together (for example `manifest.json` + `RELEASE_NOTES.md`), use `client.transaction(async (tx) => { ... }, options?)` in TypeScript (`npm install drive9`, `v0.5.0+`) or `(*Client).Transaction` / `(*Client).TransactionWithOptions` in Go (`github.com/mem9-ai/drive9/pkg/client`):
+
+```typescript
+import { Client, isMergeConflict, isTransactionOutcomeUnknown } from "drive9";
+
+const client = Client.defaultClient();
+const enc = new TextEncoder();
+
+await client.transaction(async (tx) => {
+  await tx.write("/release/manifest.json", enc.encode('{"v":3}\n'));
+  await tx.write("/release/NOTES.md", enc.encode("# Release v3\n"));
+}, { baseRootPath: "/release", ttlSeconds: 300 });
+```
+
+- **How it works**: Stages mutations on an isolated LayerFS view (`ttlSeconds` default `300`, max `3600`) and commits via `POST /v1/layers/{id}/merge` in a single server-side TiDB database transaction.
+- **Pre-commit abort vs. ambiguous commit**: Callback exceptions, `409 MERGE_CONFLICT` (write-set conflict on modified paths or required parent directories — even non-conflicting files in the batch are withheld), `413 MERGE_TOO_LARGE`, and `TransactionPendingIOError` abort before commit and automatically delete the staging Layer. If the connection drops, times out, or returns 5xx *after* merge dispatch, the SDK throws `TransactionOutcomeUnknownError` (`isTransactionOutcomeUnknown(err)`) because the server commit may have completed; inspect target files or `err.layerId` before retrying.
+- **Boundary**: Checks write-set conflicts only (read-only paths are not locked; not a serializable read-set database lock) and does not roll back external HTTP/API side effects. Reference: https://drive9.ai/filesystem-transactions.html
+
 ---
 
 ## 4. Disposable Sandbox Runtime (`drive9 exec`)

@@ -8,6 +8,7 @@ Allow: /studio/llms.txt
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /skill.md
+Allow: /.well-known/agent-skills/index.json
 Allow: /studio/skills/drive9-workspace/SKILL.md
 
 Sitemap: https://drive9.ai/sitemap.xml
