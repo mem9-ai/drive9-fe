@@ -1,0 +1,103 @@
+# Drive9 — Full Technical Reference for LLMs and Coding Agents
+
+> Drive9 (TiDB Cloud Filesystem) is an open-source (Apache-2.0) persistent cloud filesystem and workspace runtime for AI agents, built on TiDB and object storage (S3, GCS, Azure Blob, Tencent COS). It lets ephemeral sandboxes, developer laptops, and multi-agent swarms share durable POSIX workspaces, branch isolated Copy-on-Write LayerFS views, delegate short-lived path-scoped tokens, execute remote sandbox commands (`drive9 exec`), and connect via CLI, Go/TypeScript SDKs, or a built-in stdio MCP server (`drive9 mcp`).
+
+- Homepage: https://drive9.ai
+- Open-Source Repository: https://github.com/mem9-ai/drive9
+- Agent Skill (`SKILL.md`): https://drive9.ai/skill.md (mirrored in repo at `skills/drive9/SKILL.md`)
+- Security & Privacy: https://drive9.ai/security.html
+- SDKs: https://drive9.ai/sdk.html (`npm install drive9`, Go `github.com/mem9-ai/drive9/pkg/client`)
+
+---
+
+## 1. Quickstart (Zero-Key Evaluation or TiDB Cloud Account)
+
+```bash
+# macOS / Linux
+curl -fsSL https://drive9.ai/install.sh | sh
+drive9 create
+```
+
+```powershell
+# Windows PowerShell
+irm https://drive9.ai/install.ps1 | iex
+drive9 create
+```
+
+`drive9 create` provisions an isolated workspace and writes credentials to `~/.drive9/config` (Anonymous mode for evaluation, or `--tidbcloud-public-key` / `--tidbcloud-private-key` for customer-owned TiDB Cloud clusters).
+
+---
+
+## 2. Multi-Mount Shared Workspaces (`drive9 mount`)
+
+Default FUSE mounts (`--exclusive=false`) are **multi-mount safe**:
+
+```bash
+mkdir -p ~/drive9-workspace
+drive9 mount :/ ~/drive9-workspace
+
+# Flush writeback buffers cleanly before handoff or unmount
+drive9 mount drain ~/drive9-workspace
+drive9 umount --require-drain ~/drive9-workspace
+```
+
+- **How multi-mount coherence works**: Multiple sandboxes, a local laptop mount plus a cloud container, and out-of-band CLI/SDK/MCP writes can share the same workspace concurrently. Server-Sent Events (SSE) push change notifications so cached directory listings and file blocks invalidate automatically across active mounts.
+- **Operating boundary**: Shared mounts are ideal for disjoint subdirectory fan-out (for example `/runs/job-1/worker-a/`, `/runs/job-1/worker-b/`) and sequential human-agent or cross-sandbox handoffs. Concurrent writes to the exact same file follow last-write / CAS revision rules and do not automatically merge text edits.
+- **Read-only & sole-writer modes**: Pass `--read-only` for read-only workers; pass `--exclusive` only when a single FUSE mount is guaranteed to be the sole writer with zero concurrent external mounts or API writes.
+
+---
+
+## 3. Multi-Agent Collaboration: LayerFS Branches & Scoped Handoff Tokens
+
+### A. Copy-on-Write LayerFS Branches (`drive9 fs layer`)
+
+When parallel agents edit overlapping files (such as competing code patches or refactors), isolate each attempt in a LayerFS branch instead of mutating Main in place:
+
+```bash
+drive9 fs layer create :/ --name agent-a
+drive9 fs layer create :/ --name agent-b
+
+# Operate on a layer via FUSE mount or direct CLI flags
+drive9 mount --layer agent-a ./work-a
+drive9 fs cp --layer agent-b ./candidate.py :/app/candidate.py
+
+# Inspect changes, merge with server-side conflict detection, or discard
+drive9 fs layer inspect agent-a
+drive9 fs layer merge agent-a
+drive9 fs layer rm agent-b
+```
+
+### B. Least-Privilege Scoped Handoff (`drive9 token issue`)
+
+Delegate a narrow directory prefix with a bounded TTL to another agent, teammate, or sandbox container:
+
+```bash
+# Producer mints a 1-hour token restricted to /project
+drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print
+
+# Recipient registers a context on another machine/container
+drive9 ctx add --name handoff --server https://api.drive9.ai --api-key "$SCOPED_TOKEN"
+```
+
+---
+
+## 4. Disposable Sandbox Runtime (`drive9 exec`)
+
+When connected to a Drive9 server with remote execution enabled, `drive9 exec` runs commands in a server-selected executor or sandbox against `/workspace` and streams live output and exit codes:
+
+```bash
+drive9 exec -w repo 'npm ci && npm test'
+drive9 exec --fresh --read-only -w repo 'pytest -q'
+drive9 exec --layer agent-a -w repo 'go test ./...'
+```
+
+- **Important platform boundary**: Inside a local Linux FUSE mount, `drive9 exec` drains local writeback first and automatically runs in the matching remote directory. On macOS/Windows default WebDAV mounts or when running outside a local mount, upload local edits first and pass `-w <workspace-path>` explicitly.
+- **State boundary**: Drive9 persists files, directory trees, and LayerFS branches across fresh sandboxes; it does not snapshot live OS processes or LLM conversation memory.
+
+---
+
+## 5. Built-In MCP Server (`drive9 mcp`) & SDKs
+
+- **Native stdio MCP Server**: Run `drive9 mcp` (`--context <name>`, `--root <dir>`, `--read-only`, `--max-read-bytes <n>`). Exposes 10 tools (`drive9_ls`, `drive9_stat`, `drive9_read`, `drive9_write`, `drive9_append`, `drive9_mkdir`, `drive9_mv`, `drive9_rm`, `drive9_grep`, `drive9_find`; 5 tools in `--read-only`). Vault secrets and admin routes are never exposed over MCP.
+- **TypeScript / JavaScript SDK**: `npm install drive9` (`drive9` client + `drive9/just-bash` persistent virtual shell adapter). Guide: https://github.com/mem9-ai/drive9/blob/main/docs/guides/typescript-sdk-integration.md
+- **Go SDK**: `github.com/mem9-ai/drive9/pkg/client`. Guide: https://github.com/mem9-ai/drive9/blob/main/docs/guides/go-sdk-integration.md

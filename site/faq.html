@@ -6,6 +6,72 @@
     <title>FAQ — drive9</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <meta name="description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/faq.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="FAQ — drive9">
+    <meta property="og:description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
+    <meta property="og:url" content="https://drive9.ai/faq.html">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="FAQ — drive9">
+    <meta name="twitter:description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is drive9?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "drive9 is a persistent filesystem for AI agents. It gives agents a durable workspace for files that survive across sessions and repeated runs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What makes drive9 different?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "drive9 gives agents a local folder that outlives the sandbox. File operations stay familiar, while persistence is backed by tenant-isolated, durable S3-compatible object storage with configurable encryption policies."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Give your agent the instruction from the homepage: read https://drive9.ai/skill.md and install drive9 for itself. If you want to set it up manually, run curl -fsSL https://drive9.ai/install.sh | sh."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does an agent need to use drive9?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An agent needs the ability to read the skill file, run shell commands during setup, and use the workspace credentials you provide."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data secure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Traffic is encrypted in transit. Workspaces are tenant-isolated and access-controlled. Vault secrets receive additional protections. See https://drive9.ai/security.html for the full scope and boundaries."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens after data is handed to an agent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "drive9 protects storage, transport, and access boundaries before data reaches the agent process. Once data is intentionally provided to an agent, the agent and its runtime environment are responsible for how that data is used."
+          }
+        }
+      ]
+    }
+    </script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
