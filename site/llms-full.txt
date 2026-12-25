@@ -36,7 +36,7 @@ Default FUSE mounts (`--exclusive=false`) are **multi-mount safe**:
 mkdir -p ~/drive9-workspace
 drive9 mount :/ ~/drive9-workspace
 
-# Flush writeback buffers cleanly before handoff or unmount
+# Flush FUSE writeback buffers before handoff or unmount (FUSE mounts only; WebDAV uses plain `drive9 umount`)
 drive9 mount drain ~/drive9-workspace
 drive9 umount --require-drain ~/drive9-workspace
 ```
@@ -58,7 +58,7 @@ drive9 fs layer create --name agent-a :/
 drive9 fs layer create --name agent-b :/
 
 # Operate on a layer via FUSE mount or direct CLI flags
-drive9 mount --layer agent-a ./work-a
+drive9 mount --layer agent-a ./work-a          # Linux FUSE (add --mode=fuse on macOS; WebDAV uses CLI --layer)
 drive9 fs cp --layer agent-b ./candidate.py :/app/candidate.py
 
 # Inspect changes, merge with server-side conflict detection, or discard
@@ -72,11 +72,12 @@ drive9 fs layer rm agent-b
 Delegate a narrow directory prefix with a bounded TTL to another agent, teammate, or sandbox container:
 
 ```bash
-# Producer mints a 1-hour token restricted to /project
-drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print
+# Producer writes a 1-hour token restricted to /project into a 0600 file (avoids stdout transcript leaks)
+(umask 077 && drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print > /tmp/handoff.token)
 
-# Recipient registers a context on another machine/container
-drive9 ctx add --name handoff --server https://api.drive9.ai --api-key "$SCOPED_TOKEN"
+# Recipient registers and selects the scoped context on another machine/container
+drive9 ctx add --name handoff --server https://api.drive9.ai --api-key "$(cat /tmp/handoff.token)"
+drive9 ctx use handoff
 ```
 
 ---
@@ -91,7 +92,7 @@ drive9 exec --fresh --read-only -w repo 'pytest -q'
 drive9 exec --layer agent-a -w repo 'go test ./...'
 ```
 
-- **Important platform boundary**: Inside a local Linux FUSE mount, `drive9 exec` drains local writeback first and automatically runs in the matching remote directory. On macOS/Windows default WebDAV mounts or when running outside a local mount, upload local edits first and pass `-w <workspace-path>` explicitly.
+- **Important platform boundary**: Inside a local FUSE mount, omitting `-w` drains local writeback first and automatically runs in the matching remote directory. Passing `-w <workspace-path>` (required on macOS/Windows default WebDAV mounts or outside a local mount) targets the remote server path directly and skips local mount drain.
 - **State boundary**: Drive9 persists files, directory trees, and LayerFS branches across fresh sandboxes; it does not snapshot live OS processes or LLM conversation memory.
 
 ---
