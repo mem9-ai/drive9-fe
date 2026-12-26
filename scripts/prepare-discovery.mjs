@@ -48,9 +48,23 @@ export async function prepareDiscovery(destination, siteDirectory, context) {
     );
     await writeFile(
       resolve(siteDirectory, "llms.txt"),
-      "# Drive9\n\nDrive9 provides persistent files and a data workspace for developers and agents. Availability and limits are documented on each product page.\n\n## Workspace\n" +
+      "# Drive9\n\n" +
+        "> Persistent cloud filesystem and workspace runtime for AI agents, built on TiDB and object storage. Decouples durable workspace files from disposable sandboxes via multi-mount FUSE workspaces, atomic multi-file filesystem transactions (`client.transaction` in TypeScript and `Client.Transaction` in Go), Copy-on-Write LayerFS branches for parallel multi-agent attempts, path-scoped delegated handoff tokens, remote execution (`drive9 exec`), and a built-in stdio MCP server (`drive9 mcp`).\n\n" +
+        "- Open-source repository (Apache-2.0): https://github.com/mem9-ai/drive9\n" +
+        "- Full LLM & Agent reference: https://drive9.ai/llms-full.txt\n\n" +
+        "## Workspace\n" +
         publicUrls.map((url) => "- " + url).join("\n") +
-        "\n\n## Product documentation\n- https://drive9.ai/sdk.html\n- https://drive9.ai/skill.md\n- https://drive9.ai/security.html\n",
+        "\n\n## Product & Developer Documentation\n" +
+        "- https://drive9.ai/skill.md (Agent Skill v0.3.0: CLI, multi-mount, LayerFS, filesystem transactions, scoped tokens, exec, MCP)\n" +
+        "- https://drive9.ai/filesystem-transactions.html (Atomic multi-file staging, `409 MERGE_CONFLICT` trace, and `TransactionOutcomeUnknownError` boundaries)\n" +
+        "- https://drive9.ai/multi-agent-workspaces.html (Shared multi-mount SSE workspaces vs. Copy-on-Write LayerFS branches)\n" +
+        "- https://drive9.ai/sdk.html (TypeScript `npm install drive9` & Go `pkg/client` SDKs)\n" +
+        "- https://drive9.ai/security.html (Tenant isolation, encryption, and Vault boundaries)\n" +
+        "- https://drive9.ai/faq.html (Operating boundaries & quickstart FAQ)\n" +
+        "- https://github.com/mem9-ai/drive9/blob/main/README.md (Architecture, FUSE profiles, and LayerFS overview)\n" +
+        "- https://github.com/mem9-ai/drive9/blob/main/clients/drive9-js/README.md#atomic-multi-file-staging-clienttransaction (TypeScript `client.transaction` reference)\n" +
+        "- https://github.com/mem9-ai/drive9/blob/main/docs/guides/runtime-exec.md (Remote sandbox execution guide)\n" +
+        "- https://github.com/mem9-ai/drive9/blob/main/docs/guides/mcp-and-agent-platforms.md (MCP setup for Claude Code, Codex, Cursor, OpenHands)\n",
     );
     const home = resolve(siteDirectory, "index.html");
     const html = await readFile(home, "utf8");

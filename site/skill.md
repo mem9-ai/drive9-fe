@@ -1,21 +1,22 @@
 ---
 name: drive9
-description: Persistent network filesystem for AI agents - store, mount, search, and share files across sessions with contexts and vault secrets.
+description: Drive9 (TiDB Cloud Filesystem) provides persistent, multi-mount cloud workspaces for AI agents. Mount shared workspaces across sandboxes, branch isolated multi-agent attempts with LayerFS, delegate path-scoped tokens, run remote sandbox commands via drive9 exec, or connect over stdio MCP.
 metadata:
-  version: 0.1.0
+  version: 0.3.0
   homepage: https://drive9.ai
+  repository: https://github.com/mem9-ai/drive9
 ---
 
-# drive9
+# Drive9 (TiDB Cloud Filesystem)
 
-drive9 is your persistent, searchable network filesystem across sessions. Files stored in drive9 survive context resets, session restarts, and agent handoffs. You can copy files through the CLI, mount remote paths locally, search by meaning, and switch between owner or delegated contexts.
+Drive9 is an open-source (Apache-2.0) persistent workspace filesystem and runtime layer for AI agents, built on TiDB and object storage. Files stored in Drive9 survive context resets, container restarts, multi-sandbox fan-out, and cross-agent handoffs.
 
 ## Setup
 
-Choose the installer that matches the current OS, then run `drive9 create`. Before running the installer, briefly tell the user what will be installed (the drive9 CLI and a config file at `~/.drive9/config`) and that `drive9 create` will provision a workspace on drive9's servers. Proceed once the user confirms.
+Install the `drive9` CLI and provision a workspace context if `drive9 ctx show` does not already report an active context:
 
 ```bash
-## macOS / Linux
+# macOS / Linux
 curl -fsSL https://drive9.ai/install.sh | sh
 drive9 create
 ```
@@ -26,169 +27,140 @@ irm https://drive9.ai/install.ps1 | iex
 drive9 create
 ```
 
-`drive9 create` provisions a database and owner context, then saves credentials to `~/.drive9/config`. If `drive9 ctx show` already returns a context name, skip `drive9 create`.
+`drive9 create` provisions a workspace and writes credentials to `~/.drive9/config` (if another context is already active, switch to the newly created context with `drive9 ctx use <name>`). Never copy or print raw API keys or bearer tokens into chat messages, tool stdout transcripts, or committed files.
 
-Setup is complete when `drive9 create` succeeds. Currently supported platforms: macOS (x86_64, arm64), Linux (x86_64, arm64), and Windows (amd64, arm64 via the PowerShell installer).
+## Native MCP Server
 
----
-
-## When to use drive9
-
-drive9 is useful in two directions — **storing** and **retrieving**.
-
-**Storing**: When the user wants to save, persist, or back up a file (e.g. "save this report", "keep this config for later", "store the analysis results"), suggest storing it to drive9 and confirm with the user before uploading.
-
-**Retrieving**: When the user is looking for a file they've previously saved, or wants to search across their files (e.g. "find that pricing doc", "what did I save about the migration plan"), use `drive9 fs grep` and `drive9 fs find` to help them find it.
-
-In both cases, briefly tell the user what you're about to do so they stay in the loop.
-
----
-
-## Commands
-
-All commands exit 0 on success, non-zero on failure.
-
-### Context management
-
-Each context is an isolated credential scope. Owner contexts hold an API key. Delegated contexts hold a scoped grant token imported from another user or agent.
+If your host supports the Model Context Protocol (Claude Code, Claude Desktop, OpenAI Codex, Cursor, Windsurf, VS Code, OpenHands), start the built-in stdio MCP server:
 
 ```bash
-drive9 create --name <name> [--server <url>]  # create a database and owner context
-drive9 ctx show                                 # show current context
-drive9 ctx add --api-key <key> --name prod     # add an owner context
-drive9 ctx import --from-file <path>           # import a delegated context from a 0600 file
-producer | drive9 ctx import                   # import a delegated context from stdin
-drive9 ctx ls [-l|--json]                      # list contexts
-drive9 ctx use <name>                          # activate a context
-drive9 ctx rm <name>                           # delete a context
+drive9 mcp
 ```
 
-### File operations
+Optional safety flags:
 
-Remote paths use `:` prefix (e.g. `:/data/file.txt`). Local paths have no prefix. Intermediate remote directories are created automatically — no mkdir needed.
+- `--context <name>`: pin to a specific owner or `fs_scoped` context
+- `--root <dir>`: client-side convenience path prefix for trusted specialized subagents (for example `/workspace`); it is not server-enforced authorization and retains owner credentials under an owner context. Always require an `fs_scoped` token (`drive9 token issue`) for untrusted subagents
+- `--read-only`: expose only the 5 read-only tools (`drive9_ls`, `drive9_stat`, `drive9_read`, `drive9_grep`, `drive9_find`)
+- `--max-read-bytes <n>`: default and maximum byte cap enforced on every `drive9_read` call (default `262144`)
+
+Exposed MCP tools (10 total): `drive9_ls`, `drive9_stat`, `drive9_read`, `drive9_write`, `drive9_append`, `drive9_mkdir`, `drive9_mv`, `drive9_rm`, `drive9_grep`, `drive9_find`. Vault secrets and admin endpoints are never exposed over MCP.
+
+## CLI Quick Reference
+
+Remote paths use a leading `:` prefix (for example `:/notes/plan.md`). Parent directories are created automatically on `cp`; `mkdir` takes one path at a time.
 
 ```bash
-# upload
-drive9 fs cp ./local.txt :/remote.txt
-drive9 fs cp - :/file.txt                  # from stdin
-drive9 fs cp --resume ./large.bin :/large.bin
+# Contexts
+drive9 ctx show
+drive9 ctx ls
+drive9 ctx list --scoped
+drive9 ctx use <name>
+
+# File operations
+drive9 fs mkdir :/runs/job-1
+drive9 fs ls :/
+drive9 fs cp ./local.md :/notes/plan.md
+drive9 fs cp - :/notes/summary.md          # upload from stdin
 drive9 fs cp --append ./tail.log :/logs/app.log
-drive9 fs cp --tag topic=pricing --description "pricing plan" ./plan.md :/notes/plan.md
+drive9 fs cat :/notes/plan.md
+drive9 fs stat -o json :/notes/plan.md
+drive9 fs mv :/notes/plan.md :/notes/final.md
+drive9 fs rm :/notes/final.md
 
-# download
-drive9 fs cp :/remote.txt ./local.txt
-drive9 fs cp :/file.txt -                  # to stdout
-
-# server-side copy
-drive9 fs cp :/src.txt :/dst.txt
-
-# read / list / inspect
-drive9 fs cat :/path/to/file               # print content to stdout
-drive9 fs ls :/                            # list root
-drive9 fs ls :/path/                       # list subdirectory
-drive9 fs stat :/path/to/file              # metadata (size, type, mtime)
-
-# move / remove
-drive9 fs mv :/old.txt :/new.txt
-drive9 fs rm :/path/to/file
-
-# interactive shell
-drive9 fs sh
+# Semantic + structural search
+drive9 fs grep "pricing strategy" /
+drive9 fs find / -name "*.md" -tag topic=pricing
 ```
 
-`drive9 fs cp` supports `--resume`, `--append`, repeated `--tag key=value`, and `--description <text>`. Tags and descriptions apply to local/stdin uploads. `--append` is for local-file-to-remote appends and cannot be combined with tags or descriptions.
+## Multi-Mount Shared Workspaces
 
-### Local mounts
-
-Mount the remote filesystem as a local directory. A mount binds to the context active at mount time; after changing contexts, unmount and mount again.
+Mount a persistent Drive9 workspace locally or inside multiple sandboxes simultaneously. Linux defaults to FUSE; macOS and Windows default to WebDAV unless `--mode=fuse` is specified on macOS (with FUSE installed):
 
 ```bash
-drive9 mount :/data ~/drive9-data
-drive9 umount ~/drive9
+# Linux FUSE mount (default; on macOS with FUSE installed, add --mode=fuse)
+mkdir -p ~/drive9-workspace
+drive9 mount :/ ~/drive9-workspace
+
+# Flush FUSE writeback buffers before handoff or unmount (FUSE mounts only)
+drive9 mount drain ~/drive9-workspace
+drive9 umount --require-drain ~/drive9-workspace
+
+# Default macOS WebDAV mount (no writeback drain command needed)
+drive9 mount :/ ~/drive9-workspace
+drive9 umount ~/drive9-workspace
+
+# Default Windows WebDAV mount (requires a drive letter such as X:)
+drive9 mount :/ X:
+drive9 umount X:
 ```
 
-Vault secrets can also be mounted read-only:
+- **Default shared mode (`--exclusive=false`)**: Safe when a laptop mount, cloud sandboxes, and out-of-band `drive9 fs` / MCP / SDK calls share the same workspace. Best for human-agent handoffs and parallel workers writing to disjoint subdirectories (e.g. `:/runs/job-1/worker-a/`, `:/runs/job-1/worker-b/`). Concurrent edits to the exact same file do not auto-merge.
+- **Read-only & sole-writer flags (FUSE only)**: Pass `--read-only` for pure reader sandboxes on FUSE mounts (Linux default, or macOS with `--mode=fuse` and FUSE installed; default macOS/Windows WebDAV rejects `--read-only`). Pass `--exclusive` (FUSE only) only when a single FUSE mount is guaranteed to be the sole writer with no external API/CLI mutations.
+
+## Multi-Agent Collaboration: LayerFS Branches & Scoped Handoffs
+
+### 1. Isolated parallel attempts (`drive9 fs layer`)
+
+When multiple agents modify overlapping files (such as competing code fixes), give each agent an isolated Copy-on-Write LayerFS branch instead of writing to the same path on Main (place flags before the base path `:/`):
 
 ```bash
-drive9 mount vault ~/drive9-vault
-drive9 umount ~/drive9-vault
+drive9 fs layer create --name agent-a :/
+drive9 fs layer create --name agent-b :/
+
+# Read/write through a layer via CLI on any OS, or via FUSE (--layer requires FUSE)
+drive9 fs cp --layer agent-a ./fix.patch :/repo/fix.patch
+drive9 mount --layer agent-a ./work-a          # Linux FUSE (add --mode=fuse on macOS)
+
+# Inspect, merge with server-side conflict detection, or discard
+drive9 fs layer inspect agent-a
+drive9 fs layer merge agent-a
+drive9 fs layer rm agent-b
 ```
 
-### Vault secrets
+### 2. Least-privilege cross-agent handoff (`drive9 token issue`)
 
-Use `drive9 vault` for secret storage, scoped grants, and command execution with injected environment variables.
+Mint a short-lived, path-scoped `fs_scoped` token when handing a workspace subtree to another agent or container. Write `--print` into a fresh private (`0700`) directory so bearer tokens never appear in tool stdout transcripts or inherit permissive permissions from an existing file:
 
 ```bash
-drive9 vault set aws AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=@/path/to/key
-drive9 vault get aws --json
-drive9 vault ls
-drive9 vault grant --agent alice --perm read --ttl 1h aws
-drive9 vault with /n/vault/aws -- env
+# Producer writes a 1-hour scoped token restricted to /project and notes the issuing server URL
+TOKEN_DIR="$(mktemp -d)" && chmod 700 "$TOKEN_DIR"
+(umask 077 && drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print > "$TOKEN_DIR/handoff.token")
+drive9 ctx show --json   # share the "server" URL alongside handoff.token over a secret channel
+
+# Recipient registers and activates the handoff context against the issuing server URL
+drive9 ctx add --name handoff --server "$SERVER_URL" --api-key "$(cat "$HANDOFF_TOKEN_FILE")"
+drive9 ctx use handoff
+drive9 fs ls :/project
 ```
 
-### Search
+`ctx add` stores its local entry as `owner`-typed (`ctx list --scoped` omits `handoff`, and local expiry is not tracked), while the server still enforces the token's `fs_scoped` path/TTL permissions and rejects `drive9 exec --fresh` (`403`)—work within the allowed subtree via `drive9 fs` or `drive9 mcp`. Revoking a token requires workspace owner credentials on the issuing machine: run `drive9 token revoke --api-key-file "$TOKEN_DIR/handoff.token"` with the owner context active (or name the token on issue, `drive9 token issue <name> ...`, and run `drive9 token revoke <name>`).
 
-**grep** — semantic content search. Accepts natural language, not just exact strings. Runs vector similarity + BM25 + keyword matching in parallel.
+### 3. Atomic multi-file staging in SDKs (`client.transaction` / `Client.Transaction`)
+
+When building in TypeScript (`npm install drive9`, `v0.5.0+`) or Go (`github.com/mem9-ai/drive9/pkg/client`) and publishing multiple related files together, use `client.transaction(async (tx) => { ... })` (or `cli.Transaction(ctx, func(ctx context.Context, tx *client.Tx) error { ... })`). Staged mutations run on an isolated LayerFS view and commit in one server-side database transaction:
+
+- Callback errors and `409 MERGE_CONFLICT` rejections (checked across modified paths and required parent directories) never commit to `main` and trigger immediate Layer deletion (if cleanup deletion fails, a cleanup error is reported and the isolated Layer remains uncommitted until its server lease expires).
+- If a network timeout or 5xx occurs *after* merge dispatch, catch `isTransactionOutcomeUnknown(err)` (`client.IsTransactionOutcomeUnknown(err)` in Go) and inspect target files before retrying, because the server commit may already have succeeded. Read-only paths are not locked, and external non-`tx` side effects are not rolled back.
+
+## Remote Workspace Execution (`drive9 exec`)
+
+When the connected Drive9 server has remote execution enabled (using workspace owner credentials), run commands in a disposable cloud executor/sandbox mounted against `/workspace`:
 
 ```bash
-drive9 fs grep "pricing strategy" /        # search all files
-drive9 fs grep "TODO" /projects/           # search within a directory
+# Inside a local Linux/macOS FUSE mount: omit -w to auto-drain local writeback and infer cwd
+cd ~/drive9-workspace/repo
+drive9 exec npm test
+
+# Explicit remote workspace path (required on WebDAV or without a local mount; skips local mount drain)
+drive9 exec --fresh --read-only -w repo 'pytest -q'
+drive9 exec --layer agent-a -w repo 'go test ./...'
 ```
 
-Output: one line per match — `<path>\t<score>` (tab-separated). Empty output means no matches.
+Note: Passing `-w <path>` targets the remote server path directly and skips local FUSE mount discovery and automatic writeback drain—run `drive9 mount drain <mountpoint>` first if you have unflushed local FUSE edits before calling `drive9 exec -w ...`.
 
-**find** — structural search by name, tag, date, or size. Flags combine with AND.
+## When to Use Drive9
 
-```bash
-drive9 fs find / -name "*.md"
-drive9 fs find / -tag topic=pricing
-drive9 fs find / -newer 2026-03-01
-drive9 fs find / -older 2026-01-01
-drive9 fs find / -size +1048576
-drive9 fs find / -name "*.md" -newer 2026-03-01
-```
-
-Output: one path per line. Empty output means no matches.
-
-Use `grep` to find files by what they contain. Use `find` to find files by name, date, tag, or size.
-
-### Output formats
-
-| Command | Output |
-|---|---|
-| `fs ls` | one entry per line, directories end with `/` |
-| `fs ls -l` | tab-separated: `type  size  name` (type: `d` or `-`) |
-| `fs cat` | raw file content to stdout |
-| `fs stat` | key-value metadata; use `-o json` for JSON |
-| `fs grep` | tab-separated: `path  score` per match |
-| `fs find` | one path per line |
-
----
-
-## Environment variables
-
-| Variable | Description | Default |
-|---|---|---|
-| `DRIVE9_SERVER` | Server URL | `https://api.drive9.ai` |
-| `DRIVE9_API_KEY` | Owner API key override | active owner context in `~/.drive9/config` |
-| `DRIVE9_VAULT_TOKEN` | Delegated token override | active delegated context in `~/.drive9/config` |
-
----
-
-## Error handling
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `no current context` | No context created yet | Run `drive9 create` |
-| `context "X" not found` | Typo or deleted context | Run `drive9 ctx ls` to see available |
-| `provision failed` | Server unreachable or down | Check `DRIVE9_SERVER` env, network connectivity |
-| `401` / `403` | Invalid owner key or expired delegated token | Run `drive9 ctx ls` to verify, then `drive9 create`, `drive9 ctx add`, or `drive9 ctx import` |
-| `404` on file ops | File or path doesn't exist | Run `drive9 fs ls :/` to check what's there |
-| Non-zero exit, no output | Generic failure | Re-run with `DRIVE9_CLI_LOG_ENABLED=true` for debug logs |
-
-## Tips
-
-- Pipe content via stdin (`echo "..." | drive9 fs cp - :/path`) to avoid temp files.
-- Use `drive9 fs grep` for fuzzy/semantic queries — it understands meaning beyond exact match.
-- Separate projects get separate contexts via `drive9 create --name <name>`.
-- Use `drive9 --help` and `drive9 fs --help` to inspect the current CLI surface.
+- **Cross-session & cross-sandbox persistence**: Keep datasets, repos, build artifacts, and plans alive across ephemeral containers and agent handoffs.
+- **Parallel multi-agent workflows**: Use default shared mounts with disjoint subdirectories for map-reduce/research fan-out, and `drive9 fs layer` branches when agents edit overlapping files.
+- **Least-privilege delegation**: Always require server-enforced `fs_scoped` tokens (`drive9 token issue`) for untrusted subagents or external containers; `--root <dir>` on `drive9 mcp` is a client-side convenience prefix for trusted specialized subagents only, not an isolation boundary.

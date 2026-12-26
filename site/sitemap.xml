@@ -4,18 +4,30 @@
     <loc>https://drive9.ai/</loc>
   </url>
   <url>
-    <loc>https://drive9.ai/faq.html</loc>
+    <loc>https://drive9.ai/filesystem-transactions.html</loc>
+  </url>
+  <url>
+    <loc>https://drive9.ai/multi-agent-workspaces.html</loc>
+  </url>
+  <url>
+    <loc>https://drive9.ai/sdk.html</loc>
   </url>
   <url>
     <loc>https://drive9.ai/security.html</loc>
   </url>
   <url>
-    <loc>https://drive9.ai/sdk.html</loc>
+    <loc>https://drive9.ai/faq.html</loc>
   </url>
   <url>
     <loc>https://drive9.ai/changelog.html</loc>
   </url>
   <url>
     <loc>https://drive9.ai/skill.md</loc>
+  </url>
+  <url>
+    <loc>https://drive9.ai/llms.txt</loc>
+  </url>
+  <url>
+    <loc>https://drive9.ai/llms-full.txt</loc>
   </url>
 </urlset>

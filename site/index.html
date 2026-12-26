@@ -5,7 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>drive9 — persistent filesystem for AI agents</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Unlimited storage for AI agents. Files persist across sessions, tools, and machines.">
+    <meta name="description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, branch isolated multi-agent attempts with LayerFS, delegate scoped tokens, and connect via CLI, SDK, or stdio MCP.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="drive9 — persistent filesystem for AI agents">
+    <meta property="og:description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, branch isolated multi-agent attempts with LayerFS, delegate scoped tokens, and connect via CLI, SDK, or stdio MCP.">
+    <meta property="og:url" content="https://drive9.ai/">
+    <meta property="og:image" content="https://drive9.ai/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="drive9 — persistent filesystem for AI agents">
+    <meta name="twitter:description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, run atomic multi-file filesystem transactions, branch LayerFS views, and connect via CLI, SDK, or stdio MCP.">
+    <meta name="twitter:image" content="https://drive9.ai/og-default.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Drive9",
+      "url": "https://drive9.ai/",
+      "image": "https://drive9.ai/og-default.png",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS, Windows",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "codeRepository": "https://github.com/mem9-ai/drive9",
+      "description": "Persistent cloud filesystem and workspace runtime for AI agents with multi-mount FUSE workspaces, atomic multi-file filesystem transactions (client.transaction), Copy-on-Write LayerFS branches, path-scoped handoff tokens, remote sandbox execution, and a built-in stdio MCP server."
+    }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -672,6 +700,16 @@ footer {
             <p class="section-label fade-in">For you</p>
             <div class="section-grid fade-in">
                 <div class="card">
+                    <p class="card-title">Filesystem Transactions</p>
+                    <p class="card-desc">Stage multi-file agent edits in isolation with <code>client.transaction</code>. Pre-commit failures and conflicts leave zero partial files on main.</p>
+                    <a class="card-link" href="/filesystem-transactions.html">See state trace &amp; SDK code</a>
+                </div>
+                <div class="card">
+                    <p class="card-title">Multi-Agent Workspaces</p>
+                    <p class="card-desc">Shared multi-mount FUSE with SSE invalidation across sandboxes, plus Copy-on-Write LayerFS branches and path-scoped handoff tokens.</p>
+                    <a class="card-link" href="/multi-agent-workspaces.html">Architecture guide</a>
+                </div>
+                <div class="card">
                     <p class="card-title">Security</p>
                     <p class="card-desc">Encrypted in transit. Tenant-isolated. Access-controlled.</p>
                     <a class="card-link" href="/security.html">Learn more</a>
@@ -682,11 +720,6 @@ footer {
                     <code>curl -fsSL https://drive9.ai/install.sh | sh</code>
                     <a class="card-link" href="https://github.com/mem9-ai/drive9/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a>
                 </div>
-                <div class="card">
-                    <p class="card-title">Changelog</p>
-                    <p class="card-desc">Drive9 v0.10.0: a persistent working directory for coding agents, with Git, SQLite, portable overlays, and files that survive sandbox restarts.</p>
-                    <a class="card-link" href="/changelog.html">Read the notes</a>
-                </div>
             </div>
         </section>
 
@@ -696,6 +729,10 @@ footer {
             <div class="footer-brand">drive9</div>
             <nav class="footer-links" aria-label="Footer">
                 <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
+                <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
                 <span class="footer-sep">/</span>
                 <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>

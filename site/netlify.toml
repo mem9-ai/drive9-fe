@@ -32,6 +32,11 @@
   status = 302
   force = true
 
+[[redirects]]
+  from = "/llm.txt"
+  to = "/llms.txt"
+  status = 301
+
 # The Console and Admin are private application surfaces. Public discovery has its
 # own initial HTML and production-only index policy from prepare-studio.mjs.
 [[headers]]
