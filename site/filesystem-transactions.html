@@ -166,14 +166,14 @@ try {
                 <pre class="doc-pre"><code>err := cli.TransactionWithOptions(ctx, client.TransactionOptions{
     BaseRootPath: "/workspace/release",
     TTLSeconds:   300,
-}, func(tx *client.Tx) error {
-    if err := tx.Mkdir(ctx, "/workspace/release", 0o755); err != nil {
+}, func(txCtx context.Context, tx *client.Tx) error {
+    if err := tx.Mkdir(txCtx, "/workspace/release"); err != nil {
         return err
     }
-    if err := tx.WriteFile(ctx, "/workspace/release/manifest.json", []byte("{\"version\":3}\n"), 0o644); err != nil {
+    if err := tx.Write(txCtx, "/workspace/release/manifest.json", []byte("{\"version\":3}\n")); err != nil {
         return err
     }
-    return tx.WriteFile(ctx, "/workspace/release/NOTES.md", []byte("# Release v3\n"), 0o644)
+    return tx.Write(txCtx, "/workspace/release/NOTES.md", []byte("# Release v3\n"))
 })
 if client.IsMergeConflict(err) {
     // Pre-commit 409 conflict: main untouched by tx
@@ -234,7 +234,7 @@ if client.IsMergeConflict(err) {
                         <strong>1. Write-set conflict detection, not serializable read locks:</strong> <code>POST /v1/layers/{id}/merge</code> validates write-set conflicts on modified paths and required parent directories in one database transaction (<code>409 MERGE_CONFLICT</code>). Read-only paths read during <code>fn</code> are not locked, so separate reads can span a concurrent commit.
                     </p>
                     <p>
-                        <strong>2. Never assume every transport error rolled back:</strong> Pre-commit errors (callback exceptions, <code>409 MERGE_CONFLICT</code>, <code>413 MERGE_TOO_LARGE</code>, <code>TransactionPendingIOError</code>) safely abort and delete the staging Layer before commit. However, if a network socket drops or times out <em>after</em> the merge request is dispatched, the server commit may have succeeded while the receipt was lost. Drive9 surfaces <code>TransactionOutcomeUnknownError</code> (with <code>layerId</code>) instead of Deleting blindly — always inspect the target files before retrying.
+                        <strong>2. Never assume every transport error rolled back:</strong> Pre-commit errors (callback exceptions, <code>409 MERGE_CONFLICT</code>, <code>413 MERGE_TOO_LARGE</code>, <code>TransactionPendingIOError</code>) never commit to <code>main</code> and trigger immediate staging-Layer deletion (if deletion fails, the isolated Layer expires when its server lease TTL elapses). However, if a network socket drops or times out <em>after</em> the merge request is dispatched, the server commit may have succeeded while the receipt was lost. Drive9 surfaces <code>TransactionOutcomeUnknownError</code> (with <code>layerId</code>) instead of deleting blindly — always inspect the target files before retrying.
                     </p>
                     <p>
                         <strong>3. External side effects stay outside <code>tx</code>:</strong> HTTP webhooks, emails, or writes issued directly on an outer <code>main</code> <code>Client</code> are not rolled back if <code>tx</code> aborts. When you need FUSE mounts on a branch or want to keep a conflicted Layer alive for human inspection, use <a href="/multi-agent-workspaces.html">explicit LayerFS branches (<code>drive9 fs layer</code>)</a>.

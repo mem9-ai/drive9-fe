@@ -61,7 +61,7 @@
                     <div class="faq-copy">
                         <h2>Atomic multi-file transactions (<code>client.transaction</code>)</h2>
                         <p>
-                            Stage multiple file and directory writes on an isolated Copy-on-Write view and publish them in one server commit via <code>client.transaction(async tx =&gt; { ... })</code> in TypeScript or <code>cli.Transaction(ctx, func(tx *client.Tx) error { ... })</code> in Go. Pre-commit failures and <code>409 MERGE_CONFLICT</code> rejections discard staged files without polluting <code>main</code>. Read the <a href="/filesystem-transactions.html">Filesystem Transactions guide</a> for verified traces and failure boundaries.
+                            Stage multiple file and directory writes on an isolated Copy-on-Write view and publish them in one server commit via <code>client.transaction(async tx =&gt; { ... })</code> in TypeScript or <code>cli.Transaction(ctx, func(ctx context.Context, tx *client.Tx) error { ... })</code> in Go. Pre-commit failures and <code>409 MERGE_CONFLICT</code> rejections never commit staged files to <code>main</code>. Read the <a href="/filesystem-transactions.html">Filesystem Transactions guide</a> for verified traces and failure boundaries.
                         </p>
                     </div>
                 </section>

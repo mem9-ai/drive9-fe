@@ -43,7 +43,7 @@ drive9 umount --require-drain ~/drive9-workspace
 
 - **How multi-mount coherence works**: Multiple sandboxes, a local laptop mount plus a cloud container, and out-of-band CLI/SDK/MCP writes can share the same workspace concurrently. Server-Sent Events (SSE) push change notifications so cached directory listings and file blocks invalidate automatically across active mounts.
 - **Operating boundary**: Shared mounts are ideal for disjoint subdirectory fan-out (for example `/runs/job-1/worker-a/`, `/runs/job-1/worker-b/`) and sequential human-agent or cross-sandbox handoffs. Concurrent writes to the exact same file follow last-write / CAS revision rules and do not automatically merge text edits.
-- **Read-only & sole-writer modes**: Pass `--read-only` for read-only workers; pass `--exclusive` only when a single FUSE mount is guaranteed to be the sole writer with zero concurrent external mounts or API writes.
+- **Read-only & sole-writer modes (FUSE only)**: Pass `--read-only` for read-only workers on FUSE mounts (Linux default, or macOS with `--mode=fuse` and FUSE installed; default macOS/Windows WebDAV rejects `--read-only`). Pass `--exclusive` (FUSE only) only when a single FUSE mount is guaranteed to be the sole writer with zero concurrent external mounts or API writes.
 
 ---
 
@@ -72,13 +72,18 @@ drive9 fs layer rm agent-b
 Delegate a narrow directory prefix with a bounded TTL to another agent, teammate, or sandbox container:
 
 ```bash
-# Producer writes a 1-hour token restricted to /project into a 0600 file (avoids stdout transcript leaks)
-(umask 077 && drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print > /tmp/handoff.token)
+# Producer writes a 1-hour token restricted to /project into a fresh mode-0700 directory and shares the issuing server URL
+TOKEN_DIR="$(mktemp -d)" && chmod 700 "$TOKEN_DIR"
+(umask 077 && drive9 token issue --ttl 1h --allow /:pseudoroot --allow /project:read,list,write --print > "$TOKEN_DIR/handoff.token")
+drive9 ctx show --json   # provide the "server" URL alongside handoff.token over a secret channel
 
-# Recipient registers and selects the scoped context on another machine/container
-drive9 ctx add --name handoff --server https://api.drive9.ai --api-key "$(cat /tmp/handoff.token)"
+# Recipient registers and selects the handoff context against the issuing server URL
+drive9 ctx add --name handoff --server "$SERVER_URL" --api-key "$(cat "$HANDOFF_TOKEN_FILE")"
 drive9 ctx use handoff
+drive9 fs ls :/project
 ```
+
+Note: `ctx add` stores its local entry as `owner`-typed (`ctx list --scoped` omits `handoff`), while the server enforces the `fs_scoped` path/TTL permissions and blocks `drive9 exec --fresh` (`403`). Revoke via `drive9 token revoke --api-key-file "$HANDOFF_TOKEN_FILE"` on the recipient or by local name on the issuing machine.
 
 ### C. Atomic Multi-File Filesystem Transactions (`client.transaction` / `Client.Transaction`)
 
@@ -97,7 +102,7 @@ await client.transaction(async (tx) => {
 ```
 
 - **How it works**: Stages mutations on an isolated LayerFS view (`ttlSeconds` default `300`, max `3600`) and commits via `POST /v1/layers/{id}/merge` in a single server-side TiDB database transaction.
-- **Pre-commit abort vs. ambiguous commit**: Callback exceptions, `409 MERGE_CONFLICT` (write-set conflict on modified paths or required parent directories — even non-conflicting files in the batch are withheld), `413 MERGE_TOO_LARGE`, and `TransactionPendingIOError` abort before commit and automatically delete the staging Layer. If the connection drops, times out, or returns 5xx *after* merge dispatch, the SDK throws `TransactionOutcomeUnknownError` (`isTransactionOutcomeUnknown(err)`) because the server commit may have completed; inspect target files or `err.layerId` before retrying.
+- **Pre-commit abort vs. ambiguous commit**: Callback exceptions, `409 MERGE_CONFLICT` (write-set conflict on modified paths or required parent directories — even non-conflicting files in the batch are withheld), `413 MERGE_TOO_LARGE`, and `TransactionPendingIOError` never commit to `main` and trigger immediate staging-Layer deletion (if deletion fails, a cleanup error is reported and the isolated Layer expires when its server lease TTL elapses). If the connection drops, times out, or returns 5xx *after* merge dispatch, the SDK throws `TransactionOutcomeUnknownError` (`isTransactionOutcomeUnknown(err)`) because the server commit may have completed; inspect target files or `err.layerId` before retrying.
 - **Boundary**: Checks write-set conflicts only (read-only paths are not locked; not a serializable read-set database lock) and does not roll back external HTTP/API side effects. Reference: https://drive9.ai/filesystem-transactions.html
 
 ---

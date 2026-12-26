@@ -141,16 +141,17 @@ drive9 fs layer rm agent-b</code></pre>
                 <p>
                     Write short-lived scoped tokens to mode <code>0600</code> files (so raw credentials never enter LLM stdout logs), run commands in fresh remote sandboxes when server execution is enabled, or attach any MCP host over stdio:
                 </p>
-                <pre class="doc-pre"><code># Mint a 1-hour token restricted to /repo
+                <pre class="doc-pre"><code># Mint a 1-hour token restricted to /repo in a fresh private directory
+TOKEN_DIR="$(mktemp -d)" &amp;&amp; chmod 700 "$TOKEN_DIR"
 (umask 077 &amp;&amp; drive9 token issue --ttl 1h \
   --allow /:pseudoroot \
   --allow /repo:read,list,write \
-  --print &gt; /tmp/handoff.token)
+  --print &gt; "$TOKEN_DIR/handoff.token")
 
-# Run tests in a clean remote sandbox against /workspace/repo
+# Run tests in a clean remote sandbox against /workspace/repo (requires workspace owner credentials)
 drive9 exec --fresh --read-only -w repo 'pytest -q'
 
-# Start built-in 10-tool stdio MCP server for Claude Code, Codex, Cursor, or OpenHands
+# Start built-in 10-tool stdio MCP server (use an fs_scoped context for untrusted subagents; --root is a client-side convenience prefix)
 drive9 mcp --read-only --root /repo</code></pre>
             </section>
         </article>
