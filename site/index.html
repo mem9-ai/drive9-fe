@@ -3,22 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>drive9 — persistent filesystem for AI agents</title>
+    <title>drive9 — persistent workspace filesystem &amp; unified runtime for AI agents</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, branch isolated multi-agent attempts with LayerFS, delegate scoped tokens, and connect via CLI, SDK, or stdio MCP.">
+    <meta name="description" content="Persistent workspace filesystem and unified execution runtime for AI agents. Single-mount --exclusive speed, live multi-mount SSE agent sync, Copy-on-Write LayerFS branches and atomic transactions, plus auto-routed virtual bash and Linux sandboxes.">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://drive9.ai/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Drive9">
-    <meta property="og:title" content="drive9 — persistent filesystem for AI agents">
-    <meta property="og:description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, branch isolated multi-agent attempts with LayerFS, delegate scoped tokens, and connect via CLI, SDK, or stdio MCP.">
+    <meta property="og:title" content="drive9 — persistent workspace filesystem &amp; unified runtime for AI agents">
+    <meta property="og:description" content="Single-mount --exclusive speed, live multi-mount SSE agent sync, Copy-on-Write LayerFS branches &amp; atomic transactions, and one runtime API routing virtual bash and full Linux sandboxes.">
     <meta property="og:url" content="https://drive9.ai/">
     <meta property="og:image" content="https://drive9.ai/og-default.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="drive9 — persistent filesystem for AI agents">
-    <meta name="twitter:description" content="Persistent cloud filesystem and workspace runtime for AI agents. Mount shared FUSE workspaces across sandboxes, run atomic multi-file filesystem transactions, branch LayerFS views, and connect via CLI, SDK, or stdio MCP.">
+    <meta name="twitter:title" content="drive9 — persistent workspace filesystem &amp; unified runtime for AI agents">
+    <meta name="twitter:description" content="Single-mount --exclusive speed, live multi-mount SSE agent sync, Copy-on-Write LayerFS branches &amp; atomic transactions, and one runtime API routing virtual bash and full Linux sandboxes.">
     <meta name="twitter:image" content="https://drive9.ai/og-default.png">
     <script type="application/ld+json">
     {
@@ -31,12 +31,19 @@
       "operatingSystem": "Linux, macOS, Windows",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "codeRepository": "https://github.com/mem9-ai/drive9",
-      "description": "Persistent cloud filesystem and workspace runtime for AI agents with multi-mount FUSE workspaces, atomic multi-file filesystem transactions (client.transaction), Copy-on-Write LayerFS branches, path-scoped handoff tokens, remote sandbox execution, and a built-in stdio MCP server."
+      "description": "Open-source persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage. Combines single-mount --exclusive FUSE acceleration, real-time SSE multi-mount agent sync, Copy-on-Write LayerFS branches and atomic multi-file filesystem transactions (client.transaction), and an auto-routed runtime (drive9 exec, client.exec, and drive9/just-bash) across virtual bash and warm or fresh Linux sandboxes.",
+      "featureList": [
+        "Single-mount sole-writer FUSE acceleration (drive9 mount --exclusive, 1h metadata cache TTLs, 50ms writeback batching)",
+        "Multi-mount live agent synchronization with real-time Server-Sent Events (SSE) cache invalidation",
+        "Copy-on-Write LayerFS branches (drive9 fs layer) and atomic multi-file SDK transactions (client.transaction)",
+        "Unified execution runtime (drive9 exec / client.exec / drive9/just-bash) auto-routing lightweight virtual bash and Linux sandboxes",
+        "Server-enforced path-scoped capability tokens (drive9 token issue) and built-in 10-tool stdio MCP server (drive9 mcp)"
+      ]
     }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
 
 :root {
@@ -44,10 +51,12 @@
     --bg: #0a0908;
     --ink: #ede8e0;
     --muted: #918c85;
-    --faint: #48443f;
+    --faint: #57524c;
     --line: #1f1d1a;
     --paper: #131210;
     --warm: #1a1816;
+    --signal: #8dd88d;
+    --amber: #f0d88d;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -73,26 +82,33 @@ a {
     transition: opacity 0.2s;
 }
 
-a:hover { opacity: 0.6; }
+a:hover { opacity: 0.72; }
 
 /* ---- Layout ---- */
 
 .page {
-    width: min(920px, calc(100% - 64px));
+    width: min(960px, calc(100% - 64px));
     margin: 0 auto;
     display: flex;
     flex-direction: column;
 }
 
-.page-top { min-height: 85vh; }
+.page-top { min-height: 82vh; }
 
 /* ---- Topbar ---- */
 
 .topbar {
     display: flex;
     align-items: center;
-    padding: 40px 0;
+    padding: 36px 0;
     justify-content: space-between;
+    gap: 16px;
+}
+
+.topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
 }
 
 .studio-link { font-size: 14px; color: var(--muted); }
@@ -115,53 +131,51 @@ a:hover { opacity: 0.6; }
     justify-content: center;
     align-items: center;
     text-align: center;
-    gap: 0;
-    padding: 0 0 48px;
+    padding: 8px 0 56px;
     position: relative;
 }
 
 .hero-glow {
     position: absolute;
-    top: 40%;
+    top: 38%;
     left: 50%;
     transform: translateX(-50%);
-    width: 600px;
-    height: 600px;
+    width: 640px;
+    height: 520px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(140,216,140,0.04) 0%, rgba(240,216,140,0.02) 40%, transparent 70%);
+    background: radial-gradient(circle, rgba(141,216,141,0.045) 0%, rgba(240,216,141,0.02) 42%, transparent 72%);
     pointer-events: none;
     filter: blur(60px);
     z-index: -1;
 }
 
 .eyebrow {
-    margin-bottom: 28px;
-    color: var(--faint);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    margin-bottom: 22px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
 }
 
 h1 {
-    max-width: none;
+    max-width: 19ch;
     margin-bottom: 20px;
-    font-size: clamp(44px, 6vw, 68px);
+    font-size: clamp(40px, 5.6vw, 64px);
     font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
+    line-height: 1.02;
+    letter-spacing: -0.042em;
     color: var(--ink);
 }
 
 .hero h1 {
-    /* line-height: 0.95 (above) clips g/p/y descenders under background-clip: text; pad the bottom so they show fully. */
-    padding-bottom: 0.12em;
-    background: linear-gradient(135deg, #ede8e0 0%, #918c85 40%, #ede8e0 60%, #48443f 100%);
+    padding-bottom: 0.08em;
+    background: linear-gradient(135deg, #ede8e0 0%, #c8c1b8 45%, #ede8e0 75%, #8d867e 100%);
     background-size: 200% 200%;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    animation: shimmer 6s ease-in-out infinite;
+    animation: shimmer 8s ease-in-out infinite;
 }
 
 @keyframes shimmer {
@@ -170,41 +184,41 @@ h1 {
 }
 
 .subcopy {
-    max-width: 480px;
-    margin: 0 auto 48px;
+    max-width: 660px;
+    margin: 0 auto 40px;
     color: var(--muted);
     font-size: 18px;
-    line-height: 1.5;
+    line-height: 1.58;
     letter-spacing: -0.01em;
 }
 
 .instruction-label {
-    margin-bottom: 16px;
-    font-family: 'Inter', sans-serif;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--faint);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
 }
 
 .instruction {
     position: relative;
     width: 100%;
-    max-width: 780px;
-    margin: 0 auto 40px;
-    padding: 32px 36px;
+    max-width: 820px;
+    margin: 0 auto 24px;
+    padding: 28px 32px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--paper);
     font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
-    font-size: clamp(16px, 2vw, 21px);
+    font-size: clamp(15px, 1.85vw, 19px);
     font-weight: 500;
     line-height: 1.6;
     letter-spacing: -0.02em;
     color: var(--ink);
+    text-align: left;
     cursor: pointer;
-    transition: box-shadow 0.3s, border-color 0.3s;
+    transition: box-shadow 0.25s, border-color 0.25s;
     box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 8px 32px rgba(0,0,0,0.4);
 }
 .instruction:hover {
@@ -220,41 +234,225 @@ h1 {
 .instruction::after {
     content: 'click to copy';
     position: absolute;
-    top: 12px; right: 16px;
-    font-family: 'Inter', sans-serif;
-    font-size: 10px; font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    top: 14px; right: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
     color: var(--faint);
     opacity: 0;
-    transition: opacity 0.25s;
+    transition: opacity 0.2s;
 }
 .instruction:hover::after { opacity: 1; }
-.instruction[data-copied]::after { content: 'copied'; opacity: 1; color: var(--ink); }
+.instruction[data-copied]::after { content: 'copied'; opacity: 1; color: var(--signal); }
+
+.hero-quicklinks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+.hero-quicklinks a {
+    border-bottom: 1px solid #2b2723;
+    padding-bottom: 2px;
+}
+.hero-quicklinks a:hover {
+    color: var(--ink);
+    border-bottom-color: var(--muted);
+    opacity: 1;
+}
+
+/* ---- Core 4-Pillar Architecture Section ---- */
+
+.section-block {
+    padding-top: 72px;
+}
+
+.section-header {
+    max-width: 820px;
+    margin: 0 auto 28px;
+}
+
+.section-kicker {
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.section-heading {
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 10px;
+}
+
+.section-lead {
+    max-width: 68ch;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--muted);
+}
+
+.section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    padding: 26px 26px 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    transition: border-color 0.25s;
+}
+.card:hover {
+    border-color: #322d28;
+}
+
+.card-sig {
+    display: inline-block;
+    align-self: flex-start;
+    margin-bottom: 12px;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--warm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--amber);
+}
+
+.card-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+.card-desc {
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--muted);
+    margin-bottom: 16px;
+}
+
+.card-desc code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+}
+
+.card-code {
+    display: block;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 2px solid #2f2c28;
+    border-radius: 8px;
+    background: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.68;
+    color: var(--muted);
+    margin-bottom: 16px;
+    overflow-x: auto;
+    white-space: pre;
+}
+.card:hover .card-code {
+    border-left-color: rgba(141,216,141,0.4);
+}
+.rc-comment { color: var(--faint); }
+.rc-cmd { color: var(--ink); font-weight: 500; }
+.rc-ok { color: var(--signal); }
+
+.card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+.card-link:hover { opacity: 0.75; }
+
+/* ---- Architecture Decision Matrix (GEO & Engineer Quick-Scan) ---- */
+
+.matrix-wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+}
+
+.arch-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    text-align: left;
+}
+
+.arch-table th,
+.arch-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.arch-table th {
+    background: var(--warm);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.arch-table td {
+    color: var(--muted);
+    line-height: 1.55;
+}
+
+.arch-table td code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--warm);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+}
+
+.arch-table tbody tr:last-child td {
+    border-bottom: 0;
+}
 
 /* ════════════════════════════════════════ */
 /* ---- Demo animation (contained) ----    */
 /* ════════════════════════════════════════ */
 
 .demo-section {
-    padding-top: 80px;
-    padding-bottom: 96px;
-}
-
-.demo-label {
-    text-align: center;
-    margin-bottom: 24px;
-    color: var(--faint);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    padding-top: 76px;
+    padding-bottom: 16px;
 }
 
 .demo-container {
     position: relative;
-    height: 500px;
-    max-width: 780px;
+    height: 480px;
+    max-width: 820px;
     margin: 0 auto;
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -304,9 +502,6 @@ h1 {
     max-width: none;
     margin-bottom: 0;
     color: var(--ink);
-    -webkit-text-fill-color: unset;
-    background: none;
-    animation: none;
 }
 
 .demo-hl .gr { color: #8dd88d; }
@@ -336,7 +531,7 @@ h1 {
 .demo-agent-group.v { opacity: 1; }
 
 .demo-agent {
-    width: min(480px, 100%);
+    width: min(520px, 100%);
     text-align: center;
     margin-bottom: 16px;
     opacity: 0;
@@ -354,12 +549,12 @@ h1 {
 .demo-agent .agent-sub {
     font-size: 13px;
     font-weight: 400;
-    color: var(--faint);
+    color: var(--muted);
     margin-top: 5px;
 }
 
 .demo-tw {
-    width: min(500px, 100%);
+    width: min(540px, 100%);
     opacity: 0;
     transform: translateY(10px) scale(0.97);
     transition: opacity 0.7s cubic-bezier(0.4,0,0.2,1), transform 0.7s cubic-bezier(0.4,0,0.2,1);
@@ -389,22 +584,21 @@ h1 {
 
 .demo-term-title {
     flex: 1; text-align: center;
-    font-size: 11px; font-weight: 500; color: var(--faint);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500; color: var(--muted);
 }
 
 .demo-term-body {
     padding: 20px 22px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px; line-height: 1.85;
+    font-size: 12.5px; line-height: 1.82;
 }
 
 .demo-term-body .dln {
     opacity: 0;
     transform: translateY(3px);
     transition: opacity 0.35s, transform 0.35s;
-    min-height: 1.85em;
+    min-height: 1.82em;
     white-space: pre-wrap;
 }
 .demo-term-body .dln.v { opacity: 1; transform: none; }
@@ -425,148 +619,47 @@ h1 {
 .demo-replay {
     position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
     padding: 7px 20px; border: 1px solid var(--line); border-radius: 8px;
-    background: transparent; color: var(--faint);
-    font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500;
-    letter-spacing: 0.04em;
+    background: transparent; color: var(--muted);
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
     cursor: pointer;
     opacity: 0; transition: opacity 0.5s;
     z-index: 10;
 }
 .demo-replay.v { opacity: 1; }
-.demo-replay:hover { border-color: var(--muted); color: var(--muted); }
+.demo-replay:hover { border-color: var(--muted); color: var(--ink); }
 
-/* ---- Shared card primitives ---- */
+/* ---- Install bar ---- */
 
-.card {
-    display: flex;
-    flex-direction: column;
-    padding: 28px 28px 24px;
+.install-strip {
+    max-width: 820px;
+    width: 100%;
+    margin: 24px auto 0;
+    padding: 20px 24px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--paper);
-    transition: border-color 0.3s, box-shadow 0.3s;
-}
-.card:hover {
-    border-color: #2a2520;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-}
-
-.card-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--ink);
-    margin-bottom: 8px;
-}
-
-.card-desc {
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--muted);
-    margin-bottom: 16px;
-}
-
-.card-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: auto;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--muted);
-    transition: color 0.2s;
-}
-.card-link:hover { color: var(--ink); opacity: 1; }
-.card-link::after {
-    content: '\2192';
-    font-size: 14px;
-    transition: transform 0.2s;
-}
-.card-link:hover::after { transform: translateX(3px); }
-
-.section-label {
-    padding-bottom: 24px;
-    color: var(--faint);
-    font-size: 11px; font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    text-align: center;
-}
-
-.section-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    max-width: 780px;
-    margin: 0 auto;
-}
-
-/* ---- Runtime showcase ---- */
-
-.runtime { padding-top: 80px; padding-bottom: 16px; }
-
-.runtime .card {
-    position: relative;
-    overflow: hidden;
-}
-.runtime .card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent 0%, rgba(141,216,141,0.3) 50%, transparent 100%);
-    opacity: 0;
-    transition: opacity 0.4s;
-}
-.runtime .card:hover::before { opacity: 1; }
-
-.runtime .card-icon {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 36px; height: 36px;
-    margin-bottom: 14px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
-    font-size: 16px;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
-.runtime .card code {
-    display: block;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-left: 2px solid #2a2a2a;
-    border-radius: 8px;
-    background: var(--bg);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px; font-weight: 500;
-    line-height: 1.7;
-    color: var(--muted);
-    margin-bottom: 14px;
-    overflow-x: auto;
+.install-strip-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
 }
-.runtime .card:hover code {
-    border-left-color: rgba(141,216,141,0.3);
-}
-.runtime .card code .rc-comment { color: var(--faint); }
-.runtime .card code .rc-cmd { color: var(--ink); font-weight: 500; }
-.runtime .card code .rc-ok { color: #8dd88d; }
 
-/* ---- Human-facing resources ---- */
-
-.human { padding-top: 80px; }
-
-.human .card code {
-    display: block;
-    padding: 10px 14px;
+.install-strip code {
+    padding: 9px 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--warm);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px; font-weight: 500;
+    font-size: 12.5px;
     color: var(--ink);
     user-select: all;
-    margin-bottom: 12px;
 }
 
 /* ---- Footer ---- */
@@ -575,7 +668,7 @@ footer {
     display: flex; flex-direction: column; align-items: center;
     gap: 20px;
     padding: 64px 0 48px;
-    margin-top: 20px;
+    margin-top: 56px;
     border-top: 1px solid var(--line);
     text-align: center;
 }
@@ -588,7 +681,7 @@ footer {
 }
 
 .footer-links {
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 12px;
     font-size: 14px; font-weight: 500;
     color: var(--muted);
 }
@@ -614,30 +707,22 @@ footer {
     color: var(--faint);
 }
 
-/* ---- Scroll fade-in ---- */
-
-.fade-in {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.7s cubic-bezier(0.4,0,0.2,1), transform 0.7s cubic-bezier(0.4,0,0.2,1);
-}
-.fade-in.v {
-    opacity: 1;
-    transform: none;
+@media (prefers-reduced-motion: reduce) {
+    .hero h1 { animation: none; }
+    .demo-hl, .demo-agent, .demo-tw, .demo-term-body .dln { transition: none; }
 }
 
 /* ---- Responsive ---- */
 
 @media (max-width: 720px) {
-    .page { width: min(100% - 40px, 920px); }
-    .hero { padding: 20px 0 40px; }
-    h1 { font-size: 48px; margin-bottom: 36px; }
-    .instruction { padding: 24px; }
+    .page { width: min(100% - 36px, 960px); }
+    .hero { padding: 16px 0 40px; }
+    h1 { font-size: 38px; margin-bottom: 20px; }
+    .instruction { padding: 22px; }
     .instruction::after { display: none; }
-    .demo-container { height: 420px; }
+    .demo-container { height: 430px; }
     .section-grid { grid-template-columns: 1fr; }
-    .runtime { padding-top: 48px; }
-    .human { padding-top: 48px; }
+    .section-block { padding-top: 52px; }
 }
 
     </style>
@@ -646,25 +731,154 @@ footer {
     <div class="page page-top">
         <header class="topbar">
             <a class="brand" href="/" aria-label="drive9 home">drive9</a>
-            <a class="studio-link" href="/studio/">Open Studio <span aria-hidden="true">↗</span></a>
+            <div class="topbar-nav">
+                <a class="studio-link" href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub (Apache-2.0)</a>
+                <a class="studio-link" href="/studio/">Open Studio <span aria-hidden="true">↗</span></a>
+            </div>
         </header>
 
         <section class="hero" aria-labelledby="hero-title">
             <div class="hero-glow"></div>
-            <p class="eyebrow">For your agent</p>
-            <h1 id="hero-title">Unlimited storage for AI agents.</h1>
-            <p class="subcopy">Files persist across sessions, tools, and machines.</p>
+            <p class="eyebrow">Open-Source Workspace Filesystem &amp; Unified Agent Runtime</p>
+            <h1 id="hero-title">One workspace filesystem and runtime for AI agents.</h1>
+            <p class="subcopy">
+                Single-mount local speed, live multi-agent sync via SSE, Copy-on-Write LayerFS branches with atomic multi-file transactions, and one execution API that automatically routes between instant virtual bash and full Linux sandboxes.
+            </p>
             <div class="instruction" aria-label="Copy agent instruction" role="button" tabindex="0" data-copy-text="Read https://drive9.ai/skill.md and follow the instructions to install and configure drive9.">
-                <p class="instruction-label">Install for Agent</p>
+                <p class="instruction-label">Paste into Claude Code, Codex, Cursor, or OpenHands</p>
                 <span>Read https://drive9.ai/skill.md and follow the instructions to install and configure drive9.</span>
+            </div>
+            <div class="hero-quicklinks" aria-label="Architecture specifications">
+                <a href="/multi-agent-workspaces.html">Single &amp; Multi-Mount Sync</a>
+                <a href="/unified-runtime.html">Unified Runtime (just-bash &amp; Sandbox)</a>
+                <a href="/filesystem-transactions.html">LayerFS &amp; Transactions</a>
+                <a href="/sdk.html">TypeScript &amp; Go SDKs</a>
+                <a href="/llms-full.txt">llms-full.txt</a>
             </div>
         </section>
     </div>
 
     <div class="page">
+        <section class="section-block" aria-labelledby="primitives-heading">
+            <div class="section-header">
+                <p class="section-kicker">Core Architecture</p>
+                <h2 class="section-heading" id="primitives-heading">Four primitives on one persistent <code>/workspace</code></h2>
+                <p class="section-lead">
+                    Built on TiDB and object storage (S3, GCS, Azure Blob, COS), Drive9 lets you switch between sole-writer local caching, real-time multi-agent file sync, isolated parallel branches, and zero-ops command execution without changing paths or copying repos.
+                </p>
+            </div>
+
+            <div class="section-grid">
+                <article class="card">
+                    <span class="card-sig">drive9 mount --exclusive</span>
+                    <h3 class="card-title">Single-Mount Sole-Writer Speed</h3>
+                    <p class="card-desc">
+                        When one coding agent owns a FUSE mount with no external writers, <code>--exclusive</code> enables <code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> small-file writeback batching (plus opt-in Linux <code>--kernel-writeback-cache</code>).
+                    </p>
+                    <code class="card-code"><span class="rc-cmd">drive9 mount --exclusive :/ ~/work</span>
+<span class="rc-comment"># 1h attr/entry/dir cache + 50ms writeback batch</span>
+<span class="rc-cmd">drive9 mount drain ~/work</span>
+<span class="rc-ok">✓ local-speed POSIX with durable flush</span></code>
+                    <a class="card-link" href="/multi-agent-workspaces.html#single-mount">Sole-writer caching model &amp; boundary</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">drive9 mount (SSE live sync)</span>
+                    <h3 class="card-title">Multi-Mount Live Agent Sync</h3>
+                    <p class="card-desc">
+                        Default mounts are multi-mount safe. Attach multiple agent sandboxes, your laptop, and out-of-band CLI, SDK, or <code>drive9 mcp</code> tools at once while Server-Sent Events invalidate cached directory entries and blocks in real time.
+                    </p>
+                    <code class="card-code"><span class="rc-comment"># Agent A &amp; Agent B mount the same workspace</span>
+<span class="rc-cmd">drive9 mount :/ ~/shared</span>
+<span class="rc-comment"># SSE streams remote changes across active mounts</span>
+<span class="rc-ok">✓ live multi-agent visibility, zero rsync</span></code>
+                    <a class="card-link" href="/multi-agent-workspaces.html#multi-mount-sync">Multi-agent sync architecture</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">drive9 fs layer · client.transaction</span>
+                    <h3 class="card-title">LayerFS Branches &amp; Atomic Transactions</h3>
+                    <p class="card-desc">
+                        Fork instant Copy-on-Write branches so competing agents patch the same repo without <code>.git/index.lock</code> collisions, or publish multi-file releases atomically via <code>client.transaction</code> with <code>409 MERGE_CONFLICT</code> protection.
+                    </p>
+                    <code class="card-code"><span class="rc-cmd">drive9 fs layer create --name fix-a :/</span>
+<span class="rc-cmd">drive9 mount --layer fix-a ./work-a</span>
+<span class="rc-cmd">drive9 fs layer merge fix-a</span>
+<span class="rc-ok">✓ zero partial file leaks on conflict</span></code>
+                    <a class="card-link" href="/filesystem-transactions.html">Verified conflict trace &amp; SDK code</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">drive9 exec · client.exec · drive9/just-bash</span>
+                    <h3 class="card-title">Unified Auto-Routed Runtime</h3>
+                    <p class="card-desc">
+                        Call one execution API against <code>/workspace</code>. Before start, server preflight routes eligible file inspections to a zero-boot virtual shell and toolchains to warm or <code>--fresh</code> Linux sandboxes — or mount <code>drive9/just-bash</code> in-process.
+                    </p>
+                    <code class="card-code"><span class="rc-cmd">drive9 exec -v -w repo cat notes/web.txt</span>
+<span class="rc-comment"># → lightweight remote executor (zero VM boot)</span>
+<span class="rc-cmd">drive9 exec -v -w repo 'npm test'</span>
+<span class="rc-ok">✓ warm or --fresh Linux sandbox on same files</span></code>
+                    <a class="card-link" href="/unified-runtime.html">Unified runtime &amp; routing rules</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="section-block" aria-labelledby="matrix-heading">
+            <div class="section-header">
+                <p class="section-kicker">Workload Selection</p>
+                <h2 class="section-heading" id="matrix-heading">Pick the exact primitive for each agent pattern</h2>
+            </div>
+            <div class="matrix-wrap">
+                <table class="arch-table">
+                    <thead>
+                        <tr>
+                            <th>Agent Workload</th>
+                            <th>Drive9 Primitive</th>
+                            <th>How It Works &amp; Operating Boundary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>One coding agent or build loop (sole writer)</td>
+                            <td><code>drive9 mount --exclusive</code></td>
+                            <td><code>1h</code> kernel/local metadata cache TTLs &amp; <code>50ms</code> batching; client-side optimization (unsafe with concurrent external writers)</td>
+                        </tr>
+                        <tr>
+                            <td>Swarm workers writing shards + laptop observer</td>
+                            <td><code>drive9 mount</code> (default)</td>
+                            <td>Real-time SSE invalidation across mounts &amp; API/MCP writes; write to disjoint subdirs (same-file edits do not auto-merge)</td>
+                        </tr>
+                        <tr>
+                            <td>Competing agents editing overlapping repo files</td>
+                            <td><code>drive9 fs layer create/merge</code></td>
+                            <td>Copy-on-Write branch per agent; server-side write-set check (<code>409 MERGE_CONFLICT</code>) on merge</td>
+                        </tr>
+                        <tr>
+                            <td>Atomic multi-file publish from TypeScript or Go</td>
+                            <td><code>client.transaction(tx =&gt; ...)</code></td>
+                            <td>Managed staging Layer + single TiDB commit; reconcile on post-dispatch <code>TransactionOutcomeUnknownError</code></td>
+                        </tr>
+                        <tr>
+                            <td>Zero-ops command execution over <code>/workspace</code></td>
+                            <td><code>drive9 exec</code> / <code>client.exec</code></td>
+                            <td>Pre-start server routing between lightweight virtual bash and warm/fresh Linux sandboxes (never silently retries mid-command)</td>
+                        </tr>
+                        <tr>
+                            <td>Untrusted subagent or external handoff</td>
+                            <td><code>drive9 token issue</code> + <code>drive9 mcp</code></td>
+                            <td>Server-enforced <code>fs_scoped</code> path-prefix + TTL token; 10-tool built-in stdio MCP server (<code>--read-only</code> exposes 5 tools)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Demo animation (contained) -->
-        <section class="demo-section fade-in" aria-label="Demo">
-            <p class="demo-label">Never start from scratch</p>
+        <section class="demo-section" aria-label="Cross-agent workflow demo">
+            <div class="section-header">
+                <p class="section-kicker">Live Workflow</p>
+                <h2 class="section-heading">Multiple agents, branches, and runtimes on one workspace</h2>
+            </div>
             <div class="demo-container">
                 <div class="demo-ambient" id="damb"></div>
                 <div class="demo-hl" id="dhl"><h2 id="dh2"></h2><div class="demo-brand" id="dhb" style="display:none"></div></div>
@@ -676,74 +890,77 @@ footer {
             </div>
         </section>
 
-        <section class="runtime fade-in" aria-label="Any sandbox, one filesystem">
-            <p class="section-label">Any sandbox, one filesystem</p>
+        <section class="section-block" aria-labelledby="ecosystem-heading">
+            <div class="section-header">
+                <p class="section-kicker">Ecosystem &amp; SDKs</p>
+                <h2 class="section-heading" id="ecosystem-heading">Use Drive9’s built-in runtime, or mount inside your own compute</h2>
+            </div>
             <div class="section-grid">
-                <div class="card">
-                    <div class="card-icon">☁️</div>
-                    <p class="card-title">E2B Cloud Sandboxes</p>
-                    <p class="card-desc">Sandboxes come and go. Files stay. One sandbox writes, another picks up where it left off.</p>
-                    <code><span class="rc-cmd">npm install &amp;&amp; npm run demo</span><br><br><span class="rc-comment"># Sandbox A writes to drive9</span><br><span class="rc-comment"># Sandbox A is destroyed</span><br><span class="rc-comment"># Sandbox B mounts drive9</span><br><span class="rc-ok">✓ handoff complete</span></code>
-                    <a class="card-link" href="https://github.com/drive9-ai/drive9-for-e2b" target="_blank" rel="noreferrer">View on GitHub</a>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🔥</div>
-                    <p class="card-title">Firecracker MicroVMs</p>
-                    <p class="card-desc">Full FUSE mount inside a microVM. No sidecar, no agent — one command.</p>
-                    <code><span class="rc-cmd">export DRIVE9_API_KEY="dat9_..."</span><br><span class="rc-cmd">make demo</span><br><br><span class="rc-comment"># Boots VM, mounts drive9</span><br><span class="rc-comment"># Drops you into a shell</span><br><span class="rc-ok">✓ drive9 mounted at /mnt/drive9</span></code>
-                    <a class="card-link" href="https://github.com/drive9-ai/drive9-for-firecracker" target="_blank" rel="noreferrer">View on GitHub</a>
-                </div>
+                <article class="card">
+                    <span class="card-sig">npm install drive9 · Go pkg/client</span>
+                    <h3 class="card-title">TypeScript, Go &amp; In-Process just-bash</h3>
+                    <p class="card-desc">
+                        Embed atomic multi-file <code>client.transaction</code>, streaming <code>client.exec</code>, and the write-through <code>drive9/just-bash</code> virtual shell adapter directly inside your agent harness.
+                    </p>
+                    <a class="card-link" href="/sdk.html">Explore TypeScript &amp; Go SDKs</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">drive9 token issue · Vault</span>
+                    <h3 class="card-title">Tenant Isolation &amp; Scoped Capabilities</h3>
+                    <p class="card-desc">
+                        Evaluate instantly in Anonymous mode or run inside your own TiDB Cloud account, with path-scoped <code>fs_scoped</code> handoff tokens and per-tenant encrypted Vault secrets.
+                    </p>
+                    <a class="card-link" href="/security.html">Read security &amp; isolation model</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">E2B Cloud Sandboxes</span>
+                    <h3 class="card-title">External Cloud Sandboxes</h3>
+                    <p class="card-desc">
+                        Already orchestrating E2B containers? Mount Drive9 inside ephemeral sandboxes so workspace state outlives every container teardown.
+                    </p>
+                    <a class="card-link" href="https://github.com/drive9-ai/drive9-for-e2b" target="_blank" rel="noreferrer">drive9-for-e2b on GitHub</a>
+                </article>
+
+                <article class="card">
+                    <span class="card-sig">Firecracker MicroVMs</span>
+                    <h3 class="card-title">Bare-Metal &amp; MicroVM Fleets</h3>
+                    <p class="card-desc">
+                        Mount Drive9 directly inside custom Firecracker microVMs or Kubernetes pods with a single static binary and zero sidecar daemons.
+                    </p>
+                    <a class="card-link" href="https://github.com/drive9-ai/drive9-for-firecracker" target="_blank" rel="noreferrer">drive9-for-firecracker on GitHub</a>
+                </article>
+            </div>
+
+            <div class="install-strip">
+                <span class="install-strip-label">Install CLI directly on Linux or macOS</span>
+                <code>curl -fsSL https://drive9.ai/install.sh | sh &amp;&amp; drive9 create</code>
+                <a class="card-link" href="https://github.com/mem9-ai/drive9/blob/main/README.md" target="_blank" rel="noreferrer">Full CLI &amp; GitHub Docs</a>
             </div>
         </section>
 
-        <section class="human" aria-label="For you">
-            <p class="section-label fade-in">For you</p>
-            <div class="section-grid fade-in">
-                <div class="card">
-                    <p class="card-title">Filesystem Transactions</p>
-                    <p class="card-desc">Stage multi-file agent edits in isolation with <code>client.transaction</code>. Pre-commit failures and conflicts leave zero partial files on main.</p>
-                    <a class="card-link" href="/filesystem-transactions.html">See state trace &amp; SDK code</a>
-                </div>
-                <div class="card">
-                    <p class="card-title">Multi-Agent Workspaces</p>
-                    <p class="card-desc">Shared multi-mount FUSE with SSE invalidation across sandboxes, plus Copy-on-Write LayerFS branches and path-scoped handoff tokens.</p>
-                    <a class="card-link" href="/multi-agent-workspaces.html">Architecture guide</a>
-                </div>
-                <div class="card">
-                    <p class="card-title">Security</p>
-                    <p class="card-desc">Encrypted in transit. Tenant-isolated. Access-controlled.</p>
-                    <a class="card-link" href="/security.html">Learn more</a>
-                </div>
-                <div class="card">
-                    <p class="card-title">Install</p>
-                    <p class="card-desc">One command to get started.</p>
-                    <code>curl -fsSL https://drive9.ai/install.sh | sh</code>
-                    <a class="card-link" href="https://github.com/mem9-ai/drive9/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a>
-                </div>
-            </div>
-        </section>
-
-
-
-        <footer class="fade-in">
+        <footer>
             <div class="footer-brand">drive9</div>
             <nav class="footer-links" aria-label="Footer">
                 <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
                 <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <span class="footer-sep">/</span>
+                <a href="/unified-runtime.html">Runtime</a>
+                <span class="footer-sep">/</span>
                 <a href="/filesystem-transactions.html">Transactions</a>
                 <span class="footer-sep">/</span>
-                <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <a href="/sdk.html">SDK</a>
                 <span class="footer-sep">/</span>
                 <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>
                 <a href="/faq.html">FAQ</a>
                 <span class="footer-sep">/</span>
-                <a href="/sdk.html">SDK</a>
-                <span class="footer-sep">/</span>
                 <a href="/changelog.html">Changelog</a>
             </nav>
             <a class="powered-by" href="https://www.pingcap.com?utm_source=drive9&utm_medium=referral" target="_blank" rel="noreferrer">Powered by TiDB Cloud <svg width="20" height="23" viewBox="0 0 25 28" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0)"><path d="M0 20.9695V7.03878C0 7.00961 0.0145871 6.98773 0.0364678 6.97314L12.0927 0.00778178C12.1146 -0.00680535 12.1438 -0.00680535 12.1657 0.00778178L24.2219 6.96585C24.2438 6.98043 24.2584 7.00231 24.2584 7.03149V20.9622C24.2584 20.9914 24.2438 21.0133 24.2219 21.0278L12.1657 27.9932C12.1438 28.0078 12.1146 28.0078 12.0927 27.9932L0.0364678 21.0278C0.0145871 21.0133 0 20.9914 0 20.9695Z" fill="#DC150B"/><path d="M8.07398 11.6928C8.06668 11.6855 8.0521 11.6782 8.0448 11.6855L4.0844 13.9757H4.06981C4.05522 13.9757 4.04793 13.9684 4.04793 13.9538V9.33699C4.04793 9.32969 4.05522 9.3224 4.06251 9.31511L12.1 4.6764C12.1073 4.66911 12.1146 4.66911 12.1219 4.6764L16.1188 6.98117L16.1261 6.98846C16.1334 6.99575 16.1261 7.01034 16.1188 7.01763L12.1146 9.32969C12.1073 9.33699 12.1 9.34428 12.1 9.35158V23.3042V23.3188C12.0927 23.326 12.0781 23.3333 12.0709 23.326L8.08127 21.0286C8.08127 21.0213 8.07398 21.014 8.07398 21.0067V11.7074V11.6928Z" fill="white"/><path d="M16.1771 20.9994C16.1625 20.9994 16.148 20.9848 16.148 20.9702V11.6928C16.148 11.6782 16.1552 11.6709 16.1625 11.6636L20.1667 9.35158C20.174 9.34428 20.174 9.34428 20.1813 9.34428C20.1959 9.34428 20.2105 9.35887 20.2105 9.37346V18.6509C20.2105 18.6655 20.2032 18.6728 20.1959 18.68L16.1917 20.9921C16.1844 20.9994 16.1844 20.9994 16.1771 20.9994Z" fill="white"/></g><defs><clipPath id="clip0"><rect width="24.2584" height="28" fill="white"/></clipPath></defs></svg></a>
-            <p class="footer-tagline">drive9.ai. Unlimited storage for AI agents.</p>
+            <p class="footer-tagline">drive9.ai. Persistent workspace filesystem and unified runtime for AI agents.</p>
         </footer>
     </div>
 
@@ -769,16 +986,6 @@ footer {
     })();
     </script>
 
-    <!-- Scroll fade-in -->
-    <script>
-    (() => {
-        const obs = new IntersectionObserver((entries) => {
-            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('v'); obs.unobserve(e.target); } });
-        }, { threshold: 0.15 });
-        document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
-    })();
-    </script>
-
     <!-- Demo animation -->
     <script>
     (() => {
@@ -792,9 +999,9 @@ footer {
         async function title(t,ms) {
             dh2.innerHTML=t; dhb.style.display='none';
             dhl.classList.add('v');
-            await w(ms||3000);
+            await w(ms||2600);
             dhl.classList.remove('v');
-            await w(700);
+            await w(650);
         }
 
         function ln(html,cls) {
@@ -809,19 +1016,19 @@ footer {
             dag.classList.add('v');
             dan.textContent=name; das.textContent=sub||'';
             dal.classList.add('v');
-            await w(800);
+            await w(700);
             dtb.innerHTML=''; dtt.textContent=label;
             dtw.classList.add('v');
-            await w(400);
+            await w(350);
             for (const item of lines) {
                 const text=typeof item==='string'?item:item[0];
                 const cls=typeof item==='string'?'':item[1];
                 ln(text,cls);
-                await w(text.startsWith('<span class="dpr">')?500:350);
+                await w(text.startsWith('<span class="dpr">')?450:320);
             }
-            await w(ms||2200);
+            await w(ms||2100);
             dtw.classList.remove('v'); dal.classList.remove('v');
-            await w(600);
+            await w(550);
             dag.classList.remove('v');
         }
 
@@ -834,46 +1041,32 @@ footer {
             dhl.classList.remove('v'); dtw.classList.remove('v');
             dag.classList.remove('v'); dal.classList.remove('v'); drp.classList.remove('v');
             dtb.innerHTML=''; damb.className='demo-ambient';
-            await w(600);
+            await w(500);
 
-            await title('Your agent spent 3 hours<br>on a security audit.',3000);
-            await title('You closed the terminal.<br><span class="red">It\u2019s gone.</span>',2800);
-            await title('<span class="gr">Not with drive9.</span>',2200);
+            await title('Two agents.<br>One failing test in <span class="yl">/repo</span>.',2400);
 
             damb.classList.add('glow');
-            await agentTerm('Claude Code','writes a skill','claude code',[
-                '<span class="dpr">$</span> <span class="dcm">drive9 fs cp audit.md :/skills/security-audit.md</span>',
-                ['<span class="dg">\u2713 stored</span>','glow-line'],
-            ],1800);
+            await agentTerm('Multi-Mount Live Sync','Sandbox A & Laptop mount :/repo with SSE invalidation','sandbox-a · shared mount',[
+                '<span class="dpr">$</span> <span class="dcm">drive9 mount :/ ~/shared</span>',
+                ['<span class="dg">\u2713 live SSE sync active across mounts</span>','glow-line'],
+                '<span class="dpr">$</span> <span class="dcm">drive9 fs layer create --name fix-a :/</span>',
+                ['<span class="dy">\u2713 Copy-on-Write LayerFS branch fix-a ready</span>','glow-yellow'],
+            ],2200);
 
-            await agentTerm('Codex','different machine \u00B7 finds the skill instantly','codex',[
-                '<span class="dpr">$</span> <span class="dcm">drive9 fs grep "audit" :/</span>',
-                ['<span class="db">/skills/security-audit.md  0.03</span>',''],
-                '',
-                '<span class="dpr">$</span> <span class="dcm">drive9 fs cat :/skills/security-audit.md</span>',
-                ['<span class="dg">\u2713 found \u2014 applying to codebase</span>','glow-line'],
-            ],2400);
-            damb.classList.remove('glow');
-
-            await title('One agent writes the playbook.<br><span class="yl">Every agent runs it.</span>',3000);
-
-            damb.classList.add('glow','warm');
-            await agentTerm('OpenClaw','another machine \u00B7 mounts the workspace','openclaw',[
-                '<span class="dpr">$</span> <span class="dcm">drive9 mount ~/drive9</span>',
-                ['<span class="dg">\u2713 mounted</span>','glow-line'],
-                '',
-                '<span class="dpr">$</span> <span class="dcm">cat ~/drive9/skills/security-audit.md</span>',
-                ['<span class="dy">\u2713 skill loaded \u00B7 running audit</span>','glow-yellow'],
-                ['<span class="dg">\u2713 0 critical issues</span>','glow-line'],
-            ],2800);
+            await agentTerm('Unified Runtime','One drive9 exec API · auto-routed before start','drive9 exec -v',[
+                '<span class="dpr">$</span> <span class="dcm">drive9 exec -v -w repo cat notes/web.txt</span>',
+                ['<span class="db">drive9: running in the remote executor (0 VM boot)</span>',''],
+                '<span class="dpr">$</span> <span class="dcm">drive9 exec -v --layer fix-a -w repo \'npm test\'</span>',
+                ['<span class="dg">\u2713 warm sandbox · tests pass · merging fix-a</span>','glow-line'],
+            ],2600);
             damb.className='demo-ambient';
 
-            await w(600);
-            dh2.innerHTML='Three agents.<br><span class="yl">One workspace.</span>';
+            await w(500);
+            dh2.innerHTML='Local speed. Live sync.<br><span class="gr">Isolated branches. One runtime.</span>';
             dhb.textContent='drive9'; dhb.style.display='';
             dhl.classList.add('v');
             damb.classList.add('glow');
-            await w(2500);
+            await w(2400);
             drp.classList.add('v');
         }
 

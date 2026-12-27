@@ -226,7 +226,7 @@ drive9 unpack --local-root /tmp/drive9-local --remote-root /repo --profile codin
                     <li><strong>2&ndash;3&times; faster cold reads</strong> &mdash; Small files are fetched in a single request, repeated reads hit revision-bound local disk cache, and concurrent fetches are deduplicated without serving stale data.</li>
                     <li><strong>Fuller POSIX behavior</strong> &mdash; Symlinks, hardlinks, recursive copy (<code>drive9 fs cp -r</code>), byte-range reads (<code>drive9 fs cat --offset --length</code>), chmod, preserved create modes, and stable file identity.</li>
                     <li><strong>Durability controls</strong> &mdash; <code>drive9 mount --durability=auto|interactive|fsync|close-sync|write-sync</code> lets users choose the right latency/persistence tradeoff. FUSE crash-recovery hardening protects staged writes between <code>fsync</code> and async commit.</li>
-                    <li><strong>Portable profile</strong> &mdash; A built-in profile for moving local overlay state across machines and sandboxes.</li>
+                    <li><strong>Portable profile</strong> &mdash; A built-in profile for moving local execution state across machines and sandboxes.</li>
                     <li><strong>Kotlin and Swift SDKs</strong> &mdash; Native mobile/JVM SDK coverage alongside existing Python and JavaScript SDKs.</li>
                     <li><strong>Production hardening</strong> &mdash; Alibaba OSS/KMS/ACK support, tenant metrics, semantic-worker scheduling, tiered e2e/performance gates, and broader live POSIX/Git/SQLite coverage.</li>
                 </ul>

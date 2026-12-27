@@ -5,28 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TypeScript &amp; Go SDKs — drive9</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Build on Drive9 with TypeScript (npm install drive9) and Go SDKs, including atomic multi-file filesystem transactions (client.transaction), LayerFS views, and virtual bash.">
+    <meta name="description" content="Build on Drive9 with TypeScript (npm install drive9) and Go SDKs: atomic multi-file filesystem transactions (client.transaction), unified auto-routed runtime (client.exec &amp; drive9/just-bash), and Copy-on-Write LayerFS views.">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://drive9.ai/sdk.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Drive9">
     <meta property="og:title" content="TypeScript &amp; Go SDKs — drive9">
-    <meta property="og:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file filesystem transactions (client.transaction), and Copy-on-Write LayerFS views.">
+    <meta property="og:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file transactions (client.transaction), Copy-on-Write LayerFS views, and unified runtime execution (client.exec &amp; drive9/just-bash).">
     <meta property="og:url" content="https://drive9.ai/sdk.html">
     <meta property="og:image" content="https://drive9.ai/og-transactions.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="TypeScript &amp; Go SDKs — drive9">
-    <meta name="twitter:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file filesystem transactions (client.transaction), and Copy-on-Write LayerFS views.">
+    <meta name="twitter:description" content="Programmatic access to persistent AI agent workspaces, atomic multi-file transactions (client.transaction), Copy-on-Write LayerFS views, and unified runtime execution (client.exec &amp; drive9/just-bash).">
     <meta name="twitter:image" content="https://drive9.ai/og-transactions.png">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      "name": "Drive9 SDKs",
+      "name": "Drive9 TypeScript & Go SDKs",
       "url": "https://drive9.ai/sdk.html",
-      "description": "TypeScript and Go SDK documentation for Drive9 persistent AI agent workspaces, atomic multi-file transactions (client.transaction), and LayerFS branches."
+      "description": "TypeScript and Go SDK documentation for Drive9 persistent AI agent workspaces, atomic multi-file transactions (client.transaction), Copy-on-Write LayerFS branches, and unified runtime execution (client.exec and drive9/just-bash)."
     }
     </script>
     <link rel="stylesheet" href="styles.css">
@@ -42,7 +42,7 @@
             <h1>SDKs for drive9.</h1>
 
             <p class="secondary-intro faq-intro">
-                Build on drive9 directly from TypeScript/JavaScript (<code>npm install drive9</code>) and Go (<code>github.com/mem9-ai/drive9/pkg/client</code>), with multi-file filesystem transactions, isolated LayerFS views, event streaming, and a persistent virtual shell adapter.
+                Build on drive9 directly from TypeScript/JavaScript (<code>npm install drive9</code>) and Go (<code>github.com/mem9-ai/drive9/pkg/client</code>), with atomic multi-file filesystem transactions, unified auto-routed runtime execution, isolated LayerFS views, SSE change streams, and an in-process <code>just-bash</code> virtual shell adapter.
             </p>
 
             <div class="faq-list">
@@ -51,7 +51,7 @@
                     <div class="faq-copy">
                         <h2>Packages &amp; installation</h2>
                         <p>
-                            Install the TypeScript/Node.js SDK via <code>npm install drive9</code> (includes <code>drive9/just-bash</code> for in-process shell agents), or import <code>github.com/mem9-ai/drive9/pkg/client</code> in Go. Python and Rust workflows can mount a workspace directly or connect over REST and stdio MCP.
+                            Install the TypeScript/Node.js SDK via <code>npm install drive9</code> (includes <code>drive9/just-bash</code> for in-process virtual bash shells backed by remote Drive9 paths), or import <code>github.com/mem9-ai/drive9/pkg/client</code> in Go. Python and Rust workflows can mount a workspace via FUSE or connect over REST and <code>drive9 mcp</code>.
                         </p>
                     </div>
                 </section>
@@ -61,7 +61,7 @@
                     <div class="faq-copy">
                         <h2>Atomic multi-file transactions (<code>client.transaction</code>)</h2>
                         <p>
-                            Stage multiple file and directory writes on an isolated Copy-on-Write view and publish them in one server commit via <code>client.transaction(async tx =&gt; { ... })</code> in TypeScript or <code>cli.Transaction(ctx, func(ctx context.Context, tx *client.Tx) error { ... })</code> in Go. Pre-commit failures and <code>409 MERGE_CONFLICT</code> rejections never commit staged files to <code>main</code>. Read the <a href="/filesystem-transactions.html">Filesystem Transactions guide</a> for verified traces and failure boundaries.
+                            Stage multiple file and directory writes on an isolated Copy-on-Write LayerFS view and publish them in one server commit via <code>client.transaction(async tx =&gt; { ... })</code> in TypeScript or <code>cli.Transaction(ctx, func(ctx context.Context, tx *client.Tx) error { ... })</code> in Go. Pre-commit failures and <code>409 MERGE_CONFLICT</code> rejections never leak staged files onto <code>main</code>. Read the <a href="/filesystem-transactions.html">Filesystem Transactions guide</a>.
                         </p>
                     </div>
                 </section>
@@ -69,15 +69,25 @@
                 <section class="faq-item">
                     <p class="faq-number">03</p>
                     <div class="faq-copy">
-                        <h2>When to use SDK vs. Skill / CLI / MCP</h2>
+                        <h2>Unified runtime (<code>client.exec</code> &amp; <code>drive9/just-bash</code>)</h2>
                         <p>
-                            Use the SDK when embedding Drive9 inside your own agent harness, orchestrator, or backend service. If you want an autonomous coding agent to configure Drive9 for itself, point it at <a href="https://drive9.ai/skill.md">skill.md</a> or see <a href="/multi-agent-workspaces.html">Multi-Agent Workspaces</a>.
+                            Execute commands remotely over <code>/workspace</code> with <code>client.exec</code> (TypeScript) or <code>c.Exec</code> (Go) while the server automatically preflights and routes between a lightweight virtual-shell executor and warm or <code>--fresh</code> Linux sandboxes — or mount <code>Drive9Fs</code> from <code>drive9/just-bash</code> inside an in-process <code>just-bash</code> interpreter on the exact same workspace files. Read the <a href="/unified-runtime.html">Unified Runtime guide</a>.
                         </p>
                     </div>
                 </section>
 
                 <section class="faq-item">
                     <p class="faq-number">04</p>
+                    <div class="faq-copy">
+                        <h2>When to use SDK vs. Skill / CLI / MCP</h2>
+                        <p>
+                            Use the SDK when embedding Drive9 inside your own agent harness, orchestrator, or backend service. To let an autonomous coding agent configure Drive9 for itself, point it at <a href="https://drive9.ai/skill.md">skill.md</a> or see <a href="/multi-agent-workspaces.html">Single-Mount, Multi-Mount Sync &amp; LayerFS</a>.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="faq-item">
+                    <p class="faq-number">05</p>
                     <div class="faq-copy">
                         <h2>Source &amp; integration guides</h2>
                         <p>
@@ -93,9 +103,11 @@
             <nav class="footer-links" aria-label="Footer">
                 <a href="/">Home</a>
                 <span class="footer-sep">/</span>
-                <a href="/filesystem-transactions.html">Transactions</a>
-                <span class="footer-sep">/</span>
                 <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <span class="footer-sep">/</span>
+                <a href="/unified-runtime.html">Runtime</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
                 <span class="footer-sep">/</span>
                 <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>
@@ -106,7 +118,7 @@
                 <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
             </nav>
             <a class="powered-by" href="https://www.pingcap.com?utm_source=drive9&utm_medium=referral" target="_blank" rel="noreferrer">Powered by TiDB Cloud <img src="/tidb-logo.svg" alt="TiDB Cloud" width="20" height="23"></a>
-            <p class="footer-tagline">drive9.ai. Unlimited storage for AI agents.</p>
+            <p class="footer-tagline">drive9.ai. Persistent workspace filesystem and unified runtime for AI agents.</p>
         </footer>
     </main>
 </body>
