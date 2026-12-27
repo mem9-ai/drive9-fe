@@ -110,7 +110,7 @@
             <h1>Drive9 v0.10.0</h1>
 
             <p class="secondary-intro release-intro">
-                The first public release. A persistent, mountable working directory where standard developer tools keep working &mdash; Git, SQLite, build tools, artifacts, and multi-step agent runs &mdash; across sandboxes, clouds, and machines.
+                Historical release notes from the initial June 2026 public launch. <strong>Current architecture:</strong> workspace files (including Git trees, dependencies, and build artifacts) live directly in the shared remote Drive9 <code>/workspace</code> by default — supporting <a href="/multi-agent-workspaces.html">single-mount <code>--exclusive</code> speed, live SSE multi-mount sync, and LayerFS branches</a>, <a href="/filesystem-transactions.html">atomic <code>client.transaction</code> commits</a>, and the <a href="/unified-runtime.html">unified execution runtime</a> — while host-local path routing (<code>--local-only</code>) is strictly opt-in.
             </p>
 
             <section class="release-hero-card" aria-label="Latest release summary">
