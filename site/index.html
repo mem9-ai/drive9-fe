@@ -812,10 +812,10 @@ footer {
                     <span class="card-sig">drive9 exec · client.exec · drive9/just-bash</span>
                     <h3 class="card-title">Unified Auto-Routed Runtime</h3>
                     <p class="card-desc">
-                        Call one execution API against <code>/workspace</code>. Before start, server preflight routes eligible file inspections to a zero-boot virtual shell and toolchains to warm or <code>--fresh</code> Linux sandboxes — or mount <code>drive9/just-bash</code> in-process.
+                        Call one execution API against <code>/workspace</code>. Before start, server preflight routes eligible file inspections to a lightweight virtual shell (no sandbox startup when eligible) and toolchains to warm or <code>--fresh</code> Linux sandboxes — or mount <code>drive9/just-bash</code> in-process.
                     </p>
                     <code class="card-code"><span class="rc-cmd">drive9 exec -v -w repo cat notes/web.txt</span>
-<span class="rc-comment"># → lightweight remote executor (zero VM boot)</span>
+<span class="rc-comment"># → lightweight executor when eligible (no sandbox startup)</span>
 <span class="rc-cmd">drive9 exec -v -w repo 'npm test'</span>
 <span class="rc-ok">✓ warm or --fresh Linux sandbox on same files</span></code>
                     <a class="card-link" href="/unified-runtime.html">Unified runtime &amp; routing rules</a>
@@ -1055,7 +1055,7 @@ footer {
 
             await agentTerm('Unified Runtime','One drive9 exec API · auto-routed before start','drive9 exec -v',[
                 '<span class="dpr">$</span> <span class="dcm">drive9 exec -v -w repo cat notes/web.txt</span>',
-                ['<span class="db">drive9: running in the remote executor (0 VM boot)</span>',''],
+                ['<span class="db">eligible preflight · runs without starting a sandbox</span>',''],
                 '<span class="dpr">$</span> <span class="dcm">drive9 exec -v --layer fix-a -w repo \'npm test\'</span>',
                 ['<span class="dg">\u2713 warm sandbox · tests pass · merging fix-a</span>','glow-line'],
             ],2600);

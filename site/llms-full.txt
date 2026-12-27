@@ -1,6 +1,6 @@
 # Drive9 — Full Technical Reference for LLMs and Coding Agents
 
-> Drive9 (TiDB Cloud Filesystem) is an open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage (S3, GCS, Azure Blob, Tencent COS). It gives single coding agents and multi-agent swarms one durable `/workspace` across four core primitives: single-mount sole-writer acceleration (`drive9 mount --exclusive`), live multi-mount agent sync via Server-Sent Events (SSE), Copy-on-Write LayerFS branches and atomic multi-file filesystem transactions (`drive9 fs layer` & `client.transaction`), and a unified runtime interface (`drive9 exec` / `client.exec` / `Client.Exec` plus `drive9/just-bash`) that automatically routes between a zero-boot virtual shell and warm or fresh Linux sandboxes.
+> Drive9 (TiDB Cloud Filesystem) is an open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage (S3, GCS, Azure Blob, Tencent COS). It gives single coding agents and multi-agent swarms one durable `/workspace` across four core primitives: single-mount sole-writer acceleration (`drive9 mount --exclusive`), live multi-mount agent sync via Server-Sent Events (SSE), Copy-on-Write LayerFS branches and atomic multi-file filesystem transactions (`drive9 fs layer` & `client.transaction`), and a unified runtime interface (`drive9 exec` / `client.exec` / `Client.Exec` plus `drive9/just-bash`) that automatically routes between a lightweight virtual shell (no sandbox startup when eligible) and warm or fresh Linux sandboxes.
 
 - Homepage: https://drive9.ai
 - Open-Source Repository: https://github.com/mem9-ai/drive9
@@ -35,7 +35,7 @@ drive9 create
 | Multiple agents / sandboxes + laptop sharing live files | `drive9 mount` (default `--exclusive=false`) | Multi-mount POSIX FUSE with real-time SSE cache invalidation; use disjoint worker subdirs (same-file concurrent writes do not auto-merge text) |
 | Competing agents editing overlapping repo files | `drive9 fs layer create/merge` | Copy-on-Write LayerFS branch per agent; server-side `409 MERGE_CONFLICT` write-set check on merge |
 | Multi-file SDK publish without torn intermediate state | `client.transaction` / `Client.Transaction` | Managed staging Layer + single TiDB database transaction; auto-cleanup on error or conflict |
-| Running commands without managing containers or VMs | `drive9 exec` / `client.exec` / `drive9/just-bash` | Pre-start server routing between zero-boot lightweight virtual shell and warm/fresh Linux sandboxes (plus in-process `Drive9Fs`) |
+| Running commands without managing containers or VMs | `drive9 exec` / `client.exec` / `drive9/just-bash` | Pre-start server routing between lightweight virtual shell (no sandbox startup when eligible) and warm/fresh Linux sandboxes (plus in-process `Drive9Fs`) |
 | Handing one subdirectory to an untrusted subagent | `drive9 token issue` | Server-enforced `fs_scoped` path-prefix + TTL bearer token |
 
 ---
@@ -149,13 +149,13 @@ Drive9 exposes one execution interface over `/workspace` across CLI (`drive9 exe
 cd ~/drive9-shared/repo && drive9 exec npm test
 
 # Explicit remote workspace path (-v prints the selected backend, cwd, and duration)
-drive9 exec -v -w repo cat notes/web.txt            # passes preflight -> lightweight remote executor
+drive9 exec -v -w repo cat notes/web.txt            # passes lightweight preflight -> no sandbox startup needed
 drive9 exec -v -w repo 'npm test'                   # toolchain run    -> warm or new Linux sandbox
 drive9 exec --fresh --read-only -w repo 'pytest -q' # clean read-only sandbox
 drive9 exec --layer agent-a -w repo 'go test ./...' # test a LayerFS branch remotely
 ```
 
-- **Pre-start automatic routing**: Before starting a command, a runtime-enabled server preflights the command, its arguments, and supported literal file operands against the lightweight executor's rules and file budgets. Eligible commands run immediately in the zero-boot lightweight virtual-shell executor (`-v` displays `the remote executor`); toolchains (`git`, `npm`, `pip`, `go`), shell constructs outside lightweight rules, large literal files, or `--fresh` run in a full Linux sandbox (`HOME=/home/agent`, reused warm for `10m` idle by default; `-v` displays `a warm sandbox` or `a new sandbox`).
+- **Pre-start automatic routing**: Before starting a command, a runtime-enabled server preflights the command, its arguments, and supported literal file operands against the lightweight executor's rules and file budgets. Eligible commands run immediately in the lightweight virtual-shell executor without starting a sandbox; toolchains (`git`, `npm`, `pip`, `go`), shell constructs outside lightweight rules, large literal files, or `--fresh` run in a full Linux sandbox (`HOME=/home/agent`, reused warm for `10m` idle by default; `-v` displays `a warm sandbox` or `a new sandbox`).
 - **In-process virtual shell (`drive9/just-bash`)**: Node.js/TypeScript agent hosts embedding `just-bash` directly in-process can mount `new Drive9Fs(client, { root: "/repo" })` onto `MountableFs` at `/workspace`, persisting writes directly to the same Drive9 workspace used by remote Linux sandboxes.
 - **Runtime boundaries**: Requires remote execution enabled on the server and workspace owner credentials (sandboxes mount via `--no-persist-credentials` so API keys remain in mount-process memory only). Passing `-w <workspace-path>` (required on macOS/Windows default WebDAV mounts or outside a local mount) targets remote server state directly without draining local FUSE writes. Routing happens before start and never silently retries mid-command (`124` timeout, `125` executor failure/resource limit, `130` canceled, `255` / `RuntimeOutcomeUnknownError` unconfirmed outcome—reconcile `/workspace` before retrying). Reference: https://drive9.ai/unified-runtime.html
 

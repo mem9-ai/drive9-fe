@@ -52,7 +52,7 @@
           "name": "How does drive9's unified runtime route between virtual bash and a full sandbox?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Through one command interface (drive9 exec in CLI, client.exec in TypeScript, Client.Exec in Go), a runtime-enabled server preflights command arguments and supported literal file operands before execution starts. Eligible lightweight inspections run with zero VM boot in the remote virtual-shell executor, while full toolchains (git, npm, pytest, go) or large files route to a warm or --fresh Linux sandbox mounted at /workspace. TypeScript hosts can also mount Drive9Fs (drive9/just-bash) in-process against the same workspace."
+            "text": "Through one command interface (drive9 exec in CLI, client.exec in TypeScript, Client.Exec in Go), a runtime-enabled server preflights command arguments and supported literal file operands before execution starts. Eligible lightweight inspections can run in the lightweight virtual-shell executor without starting a sandbox, while full toolchains (git, npm, pytest, go) or large files route to a warm or --fresh Linux sandbox mounted at /workspace. TypeScript hosts can also mount Drive9Fs (drive9/just-bash) in-process against the same workspace."
           }
         },
         {
@@ -134,7 +134,7 @@
                     <div class="faq-copy">
                         <h2>How does the unified runtime route between virtual bash and a full sandbox?</h2>
                         <p>
-                            Through one interface (<code>drive9 exec</code>, <code>client.exec</code> in TypeScript, or <code>Client.Exec</code> in Go), a runtime-enabled server preflights command arguments and supported literal file operands before start. Eligible lightweight inspections (such as <code>cat notes/web.txt</code>) execute with zero VM cold start in the remote virtual-shell executor, while full toolchains (<code>npm test</code>, <code>pytest</code>, <code>go test</code>) or large files route to a warm or <code>--fresh</code> Linux sandbox on <code>/workspace</code>. Node.js/TypeScript hosts can also mount <code>drive9/just-bash</code> in-process. See <a href="/unified-runtime.html">Unified Runtime</a>.
+                            Through one interface (<code>drive9 exec</code>, <code>client.exec</code> in TypeScript, or <code>Client.Exec</code> in Go), a runtime-enabled server preflights command arguments and supported literal file operands before start. Eligible lightweight inspections (such as <code>cat notes/web.txt</code>) execute without starting a sandbox in the remote virtual-shell executor, while full toolchains (<code>npm test</code>, <code>pytest</code>, <code>go test</code>) or large files route to a warm or <code>--fresh</code> Linux sandbox on <code>/workspace</code>. Node.js/TypeScript hosts can also mount <code>drive9/just-bash</code> in-process. See <a href="/unified-runtime.html">Unified Runtime</a>.
                         </p>
                     </div>
                 </section>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Unified Agent Runtime: Auto-Routing Virtual Bash &amp; Sandboxes — drive9</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Run AI agent commands through one unified Drive9 runtime interface (drive9 exec, client.exec, and drive9/just-bash). Server preflight automatically routes between a zero-boot virtual shell and warm or fresh Linux sandboxes over /workspace.">
+    <meta name="description" content="Run AI agent commands through one unified Drive9 runtime interface (drive9 exec, client.exec, and drive9/just-bash). Server preflight automatically routes between a lightweight virtual shell (no sandbox startup when eligible) and warm or fresh Linux sandboxes over /workspace.">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://drive9.ai/unified-runtime.html">
     <meta property="og:type" content="article">
@@ -59,7 +59,7 @@
             <h1>One runtime interface. Instant virtual bash or full Linux sandboxes.</h1>
 
             <p class="secondary-intro">
-                Drive9 exposes a single command-execution interface (<code>drive9 exec</code> in the CLI, <code>client.exec</code> in TypeScript, and <code>Client.Exec</code> in Go) against your persistent <code>/workspace</code>. Before starting a command, a runtime-enabled server automatically preflights arguments and file operands to select either a zero-boot lightweight virtual shell or a warm/fresh Linux sandbox — without requiring you to create, mount, or clean up containers.
+                Drive9 exposes a single command-execution interface (<code>drive9 exec</code> in the CLI, <code>client.exec</code> in TypeScript, and <code>Client.Exec</code> in Go) against your persistent <code>/workspace</code>. Before starting a command, a runtime-enabled server automatically preflights arguments and file operands to select either a lightweight virtual shell (without starting a sandbox when eligible) or a warm/fresh Linux sandbox — without requiring you to create, mount, or clean up containers.
             </p>
 
             <section>
@@ -81,7 +81,7 @@
                             <tr>
                                 <td><strong>Remote Lightweight Executor</strong><br>(<code>drive9 exec</code> / <code>client.exec</code>)</td>
                                 <td>Automatic server preflight when command, arguments, and literal file sizes fit lightweight rules &amp; budgets</td>
-                                <td>Zero VM cold start; bounded file &amp; matching budgets (<code>-v</code> prints <code>the remote executor</code>)</td>
+                                <td>No sandbox startup required when eligible; bounded file &amp; matching budgets</td>
                                 <td>Reads &amp; writes persist directly in <code>/workspace</code> (or selected <code>--layer</code>)</td>
                             </tr>
                             <tr>
@@ -111,7 +111,7 @@ cd ~/drive9-workspace/repo
 drive9 exec npm test
 
 # Explicit remote workspace path (-v displays the selected backend)
-drive9 exec -v -w repo cat notes/web.txt            # passes preflight -> runs in the remote executor
+drive9 exec -v -w repo cat notes/web.txt            # passes lightweight preflight -> runs without starting a sandbox
 drive9 exec -v -w repo 'npm test'                   # toolchain run    -> runs in a new or warm sandbox
 
 # Isolate test runs on a clean sandbox, read-only view, or Copy-on-Write LayerFS branch

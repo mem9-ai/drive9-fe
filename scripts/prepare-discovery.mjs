@@ -49,7 +49,7 @@ export async function prepareDiscovery(destination, siteDirectory, context) {
     await writeFile(
       resolve(siteDirectory, "llms.txt"),
       "# Drive9\n\n" +
-        "> Open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage. Gives coding agents one durable `/workspace` across four core primitives: single-mount sole-writer acceleration (`drive9 mount --exclusive`), multi-mount live agent sync via Server-Sent Events (SSE), Copy-on-Write LayerFS branches and atomic multi-file filesystem transactions (`drive9 fs layer` & `client.transaction`), and a unified runtime interface (`drive9 exec` / `client.exec` / `Client.Exec` plus `drive9/just-bash`) that automatically routes between a zero-boot virtual shell and warm or fresh Linux sandboxes.\n\n" +
+        "> Open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage. Gives coding agents one durable `/workspace` across four core primitives: single-mount sole-writer acceleration (`drive9 mount --exclusive`), multi-mount live agent sync via Server-Sent Events (SSE), Copy-on-Write LayerFS branches and atomic multi-file filesystem transactions (`drive9 fs layer` & `client.transaction`), and a unified runtime interface (`drive9 exec` / `client.exec` / `Client.Exec` plus `drive9/just-bash`) that automatically routes between a lightweight virtual shell (no sandbox startup when eligible) and warm or fresh Linux sandboxes.\n\n" +
         "- Open-source repository (Apache-2.0): https://github.com/mem9-ai/drive9\n" +
         "- Full LLM & Agent reference: https://drive9.ai/llms-full.txt\n\n" +
         "## Workspace\n" +
