@@ -110,7 +110,7 @@
             <h1>Drive9 v0.10.0</h1>
 
             <p class="secondary-intro release-intro">
-                Historical release notes from the initial June 2026 public launch. <strong>Current architecture:</strong> workspace files (including Git trees, dependencies, and build artifacts) live directly in the shared remote Drive9 <code>/workspace</code> by default — supporting <a href="/multi-agent-workspaces.html">single-mount <code>--exclusive</code> speed, live SSE multi-mount sync, and LayerFS branches</a>, <a href="/filesystem-transactions.html">atomic <code>client.transaction</code> commits</a>, and the <a href="/unified-runtime.html">unified execution runtime</a> — while host-local path routing (<code>--local-only</code>) is strictly opt-in.
+                Historical release notes from the initial June 2026 public launch. <strong>Current architecture:</strong> Drive9 stores project files directly in the shared remote <code>/workspace</code> by default — supporting <a href="/multi-agent-workspaces.html">single-mount <code>--exclusive</code> speed, live SSE multi-mount sync, and LayerFS branches</a>, <a href="/filesystem-transactions.html">atomic <code>client.transaction</code> commits</a>, and the <a href="/unified-runtime.html">unified execution runtime</a> — while FUSE mount profiles keep only selected heavy dependency or Git-ignored build directories (<code>node_modules</code>, <code>.venv</code>, ignored <code>target</code>) on the host.
             </p>
 
             <section class="release-hero-card" aria-label="Latest release summary">
