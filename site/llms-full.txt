@@ -48,10 +48,10 @@ When one coding agent owns a FUSE mount (Linux by default, or macOS with `--mode
 
 ```bash
 mkdir -p ~/drive9-sole
-drive9 mount --exclusive :/ ~/drive9-sole
+drive9 mount --mode=fuse --exclusive :/ ~/drive9-sole
 
 # Optional on Linux FUSE: enable kernel page writeback caching alongside --exclusive
-drive9 mount --exclusive --kernel-writeback-cache :/ ~/drive9-sole
+drive9 mount --mode=fuse --exclusive --kernel-writeback-cache :/ ~/drive9-sole
 
 # Flush staged writeback buffers before container teardown or handoff
 drive9 mount drain ~/drive9-sole
@@ -90,11 +90,12 @@ drive9 fs layer create --name agent-a :/
 drive9 fs layer create --name agent-b :/
 
 # Operate on a layer via FUSE mount, CLI --layer, or remote runtime --layer
-drive9 mount --layer agent-a ./work-a          # Linux FUSE (add --mode=fuse on macOS; WebDAV uses CLI --layer)
+drive9 mount --mode=fuse --layer agent-a ./work-a
 drive9 fs cp --layer agent-b ./candidate.py :/app/candidate.py
 drive9 exec --layer agent-a -w app 'pytest -q'
 
-# Inspect changes, merge winner with server-side conflict detection, or discard
+# Release writable layer mount lease, inspect changes, merge winner, or discard
+drive9 umount --require-drain ./work-a
 drive9 fs layer inspect agent-a
 drive9 fs layer merge agent-a
 drive9 fs layer rm agent-b

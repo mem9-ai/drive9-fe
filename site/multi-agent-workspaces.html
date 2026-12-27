@@ -110,10 +110,10 @@
                 </p>
                 <pre class="doc-pre"><code># Sole-writer FUSE acceleration: 1h metadata cache TTLs, readdir prefetch, 50ms writeback batching
 mkdir -p ~/drive9-sole
-drive9 mount --exclusive :/ ~/drive9-sole
+drive9 mount --mode=fuse --exclusive :/ ~/drive9-sole
 
 # Optional on Linux FUSE: enable kernel writeback page caching alongside --exclusive
-drive9 mount --exclusive --kernel-writeback-cache :/ ~/drive9-sole
+drive9 mount --mode=fuse --exclusive --kernel-writeback-cache :/ ~/drive9-sole
 
 # Flush staged writeback buffers before container exit or handoff
 drive9 mount drain ~/drive9-sole
@@ -147,12 +147,13 @@ drive9 mount drain ~/drive9-shared</code></pre>
                 <pre class="doc-pre"><code>drive9 fs layer create --name agent-a :/
 drive9 fs layer create --name agent-b :/
 
-# Mount a branch via FUSE (Linux, or macOS with --mode=fuse), write via CLI, or run tests remotely
-drive9 mount --layer agent-a ./work-a
+# Mount a branch via FUSE, write via CLI, or run tests remotely
+drive9 mount --mode=fuse --layer agent-a ./work-a
 drive9 fs cp --layer agent-b ./candidate.patch :/repo/candidate.patch
 drive9 exec --layer agent-a -w repo 'go test ./...'
 
-# Inspect changed paths, merge winner with server conflict detection, and discard loser
+# Release writable layer mount lease, inspect changed paths, merge winner, and discard loser
+drive9 umount --require-drain ./work-a
 drive9 fs layer inspect agent-a
 drive9 fs layer merge agent-a
 drive9 fs layer rm agent-b</code></pre>

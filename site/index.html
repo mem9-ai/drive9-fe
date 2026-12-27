@@ -775,7 +775,7 @@ footer {
                     <p class="card-desc">
                         When one coding agent owns a FUSE mount with no external writers, <code>--exclusive</code> enables <code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> small-file writeback batching (plus opt-in Linux <code>--kernel-writeback-cache</code>).
                     </p>
-                    <code class="card-code"><span class="rc-cmd">drive9 mount --exclusive :/ ~/work</span>
+                    <code class="card-code"><span class="rc-cmd">drive9 mount --mode=fuse --exclusive :/ ~/work</span>
 <span class="rc-comment"># 1h attr/entry/dir cache + 50ms writeback batch</span>
 <span class="rc-cmd">drive9 mount drain ~/work</span>
 <span class="rc-ok">✓ local-speed POSIX with durable flush</span></code>
@@ -802,8 +802,8 @@ footer {
                         Fork instant Copy-on-Write branches so competing agents patch the same repo without <code>.git/index.lock</code> collisions, or publish multi-file releases atomically via <code>client.transaction</code> with <code>409 MERGE_CONFLICT</code> protection.
                     </p>
                     <code class="card-code"><span class="rc-cmd">drive9 fs layer create --name fix-a :/</span>
-<span class="rc-cmd">drive9 mount --layer fix-a ./work-a</span>
-<span class="rc-cmd">drive9 fs layer merge fix-a</span>
+<span class="rc-cmd">drive9 mount --mode=fuse --layer fix-a ./work-a</span>
+<span class="rc-cmd">drive9 umount --require-drain ./work-a &amp;&amp; drive9 fs layer merge fix-a</span>
 <span class="rc-ok">✓ zero partial file leaks on conflict</span></code>
                     <a class="card-link" href="/filesystem-transactions.html">Verified conflict trace &amp; SDK code</a>
                 </article>
