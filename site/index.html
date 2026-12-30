@@ -770,10 +770,10 @@ footer {
 
             <div class="section-grid">
                 <article class="card">
-                    <span class="card-sig">drive9 mount --exclusive</span>
+                    <span class="card-sig">drive9 mount --mode=fuse --exclusive</span>
                     <h3 class="card-title">Single-Mount Sole-Writer Speed</h3>
                     <p class="card-desc">
-                        When one coding agent owns a FUSE mount with no external writers, <code>--exclusive</code> enables <code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> small-file writeback batching (plus opt-in Linux <code>--kernel-writeback-cache</code>).
+                        When one coding agent owns a FUSE mount with no external writers (the FUSE default on <code>main</code>), <code>--exclusive</code> enables <code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> small-file writeback batching.
                     </p>
                     <code class="card-code"><span class="rc-cmd">drive9 mount --mode=fuse --exclusive :/ ~/work</span>
 <span class="rc-comment"># 1h attr/entry/dir cache + 50ms writeback batch</span>
@@ -783,13 +783,13 @@ footer {
                 </article>
 
                 <article class="card">
-                    <span class="card-sig">drive9 mount (SSE live sync)</span>
+                    <span class="card-sig">drive9 mount --mode=fuse --exclusive=false</span>
                     <h3 class="card-title">Multi-Mount Live Agent Sync</h3>
                     <p class="card-desc">
-                        Default mounts are multi-mount safe. Attach multiple agent sandboxes, your laptop, and out-of-band CLI, SDK, or <code>drive9 mcp</code> tools at once while Server-Sent Events invalidate cached directory entries and blocks in real time.
+                        Pass <code>--mode=fuse --exclusive=false</code> on concurrent FUSE mounts (or use default macOS/Windows WebDAV without <code>--exclusive</code>) to attach multiple sandboxes, your laptop, and CLI, SDK, or <code>drive9 mcp</code> tools while SSE invalidates caches in real time.
                     </p>
-                    <code class="card-code"><span class="rc-comment"># Agent A &amp; Agent B mount the same workspace</span>
-<span class="rc-cmd">drive9 mount :/ ~/shared</span>
+                    <code class="card-code"><span class="rc-comment"># Agent A &amp; Agent B mount the same workspace over FUSE</span>
+<span class="rc-cmd">drive9 mount --mode=fuse --exclusive=false :/ ~/shared</span>
 <span class="rc-comment"># SSE streams remote changes across active mounts</span>
 <span class="rc-ok">✓ live multi-agent visibility, zero rsync</span></code>
                     <a class="card-link" href="/multi-agent-workspaces.html#multi-mount-sync">Multi-agent sync architecture</a>
@@ -840,13 +840,13 @@ footer {
                     <tbody>
                         <tr>
                             <td>One coding agent or build loop (sole writer)</td>
-                            <td><code>drive9 mount --exclusive</code></td>
-                            <td><code>1h</code> kernel/local metadata cache TTLs &amp; <code>50ms</code> batching; client-side optimization (unsafe with concurrent external writers)</td>
+                            <td><code>drive9 mount --mode=fuse --exclusive</code></td>
+                            <td>FUSE default on <code>main</code>: <code>1h</code> kernel/local metadata cache TTLs &amp; <code>50ms</code> batching; client-side optimization (unsafe with concurrent external writers)</td>
                         </tr>
                         <tr>
                             <td>Swarm workers writing shards + laptop observer</td>
-                            <td><code>drive9 mount</code> (default)</td>
-                            <td>Real-time SSE invalidation across mounts &amp; API/MCP writes; write to disjoint subdirs (same-file edits do not auto-merge)</td>
+                            <td><code>drive9 mount --mode=fuse --exclusive=false</code></td>
+                            <td>Real-time SSE invalidation across concurrent FUSE mounts &amp; API/MCP writes (macOS/Windows default WebDAV omits <code>--exclusive</code>); write to disjoint subdirs</td>
                         </tr>
                         <tr>
                             <td>Competing agents editing overlapping repo files</td>
@@ -1047,7 +1047,7 @@ footer {
 
             damb.classList.add('glow');
             await agentTerm('Multi-Mount Live Sync','Sandbox A & Laptop mount :/repo with SSE invalidation','sandbox-a · shared mount',[
-                '<span class="dpr">$</span> <span class="dcm">drive9 mount :/ ~/shared</span>',
+                '<span class="dpr">$</span> <span class="dcm">drive9 mount --mode=fuse --exclusive=false :/ ~/shared</span>',
                 ['<span class="dg">\u2713 live SSE sync active across mounts</span>','glow-line'],
                 '<span class="dpr">$</span> <span class="dcm">drive9 fs layer create --name fix-a :/</span>',
                 ['<span class="dy">\u2713 Copy-on-Write LayerFS branch fix-a ready</span>','glow-yellow'],

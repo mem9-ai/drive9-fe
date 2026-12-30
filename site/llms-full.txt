@@ -31,8 +31,8 @@ drive9 create
 
 | Workload | Recommended Primitive | Mechanism & Operating Boundary |
 | --- | --- | --- |
-| Single coding agent or local build loop (sole writer) | `drive9 mount --exclusive` (FUSE) | `1h` local metadata cache TTLs, `readdir` prefetch, `50ms` small-file batching; client-side assumption (unsafe with concurrent external writers) |
-| Multiple agents / sandboxes + laptop sharing live files | `drive9 mount` (default `--exclusive=false`) | Multi-mount POSIX FUSE with real-time SSE cache invalidation; use disjoint worker subdirs (same-file concurrent writes do not auto-merge text) |
+| Single coding agent or local build loop (sole writer) | `drive9 mount --mode=fuse --exclusive` (FUSE default on `main`) | `1h` local metadata cache TTLs, `readdir` prefetch, `50ms` small-file batching; client-side assumption (unsafe with concurrent external writers) |
+| Multiple agents / sandboxes + laptop sharing live files | `drive9 mount --mode=fuse --exclusive=false` (FUSE; or default macOS/Windows WebDAV) | Multi-mount live sync with real-time SSE cache invalidation (do not pass `--exclusive` on WebDAV); use disjoint worker subdirs |
 | Competing agents editing overlapping repo files | `drive9 fs layer create/merge` | Copy-on-Write LayerFS branch per agent; server-side `409 MERGE_CONFLICT` write-set check on merge |
 | Multi-file SDK publish without torn intermediate state | `client.transaction` / `Client.Transaction` | Managed staging Layer + single TiDB database transaction; auto-cleanup on error or conflict |
 | Running commands without managing containers or VMs | `drive9 exec` / `client.exec` / `drive9/just-bash` | Pre-start server routing between lightweight virtual shell (no sandbox startup when eligible) and warm/fresh Linux sandboxes (plus in-process `Drive9Fs`) |
@@ -42,36 +42,36 @@ drive9 create
 
 ## 2. Single-Mount Speed (`--exclusive`) vs. Multi-Mount Live Agent Sync (`drive9 mount`)
 
-### A. Single-Mount Sole-Writer Acceleration (`drive9 mount --exclusive`)
+### A. Single-Mount Sole-Writer Acceleration (`drive9 mount --mode=fuse --exclusive`, FUSE Default on `main`)
 
-When one coding agent owns a FUSE mount (Linux by default, or macOS with `--mode=fuse` and FUSE installed) and no external mounts, CLI commands, or SDK workers write concurrently:
+When one coding agent owns a FUSE mount (Linux by default, or macOS with `--mode=fuse` and FUSE installed) and no external mounts, CLI commands, or SDK workers write concurrently (explicit `--mode=fuse --exclusive` works across CLI versions):
 
 ```bash
 mkdir -p ~/drive9-sole
 drive9 mount --mode=fuse --exclusive :/ ~/drive9-sole
 
-# Optional on Linux FUSE: enable kernel page writeback caching alongside --exclusive
-drive9 mount --mode=fuse --exclusive --kernel-writeback-cache :/ ~/drive9-sole
-
-# Flush staged writeback buffers before container teardown or handoff
+# Flush staged writeback buffers before container teardown or sequential handoff
 drive9 mount drain ~/drive9-sole
 drive9 umount --require-drain ~/drive9-sole
 ```
 
 - **What `--exclusive` changes**: Extends kernel and local `attr`, `entry`, and `dir` cache TTLs to `1h`, enables `readdir` prefetch and `50ms` small-file writeback batching (`--writeback-batch-window`), disables remote SSE invalidation, and skips multi-mount open/create probes.
-- **Boundary**: `--exclusive` is a client-side performance optimization, not a server-enforced exclusive lock. Never use `--exclusive` when other mounts or API/MCP clients mutate the workspace concurrently.
+- **Boundary**: `--exclusive` is a client-side performance optimization, not a server-enforced exclusive lock. Pass `--mode=fuse --exclusive=false` whenever other mounts or API/MCP clients mutate the workspace concurrently.
 
-### B. Multi-Mount Live Agent Synchronization (Default `drive9 mount`)
+### B. Multi-Mount Live Agent Synchronization (`drive9 mount --mode=fuse --exclusive=false` on FUSE; Default WebDAV on macOS/Windows)
 
-Default mounts (`--exclusive=false`) are **multi-mount safe**:
+Because FUSE mounts default to `--exclusive=true` on `main`, pass `--mode=fuse --exclusive=false` on every concurrent FUSE mount to keep Server-Sent Events (SSE) cache invalidation active (default macOS/Windows WebDAV mounts omit `--exclusive`, as WebDAV rejects that flag):
 
 ```bash
+# Concurrent FUSE mounts (Linux or macOS with FUSE)
 mkdir -p ~/drive9-shared
-drive9 mount :/ ~/drive9-shared
+drive9 mount --mode=fuse --exclusive=false :/ ~/drive9-shared
 
 # Flush FUSE writeback buffers before handoff or unmount (FUSE mounts only; WebDAV uses plain `drive9 umount`)
 drive9 mount drain ~/drive9-shared
 drive9 umount --require-drain ~/drive9-shared
+
+# Default macOS WebDAV (`drive9 mount :/ ~/drive9-shared`) and Windows WebDAV (`drive9 mount :/ X:`) share live state without --exclusive
 ```
 
 - **How live agent sync works**: Multiple cloud sandboxes, a developer laptop mount, and out-of-band CLI/SDK/MCP writes share the same workspace concurrently. Server-Sent Events (SSE) push change notifications so cached directory listings and file blocks invalidate automatically across active mounts.

@@ -44,7 +44,7 @@
           "name": "How do single-mount (--exclusive) and multi-mount live agent sync differ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Default drive9 mount (--exclusive=false) keeps Server-Sent Events (SSE) cache invalidation enabled so multiple agent sandboxes, laptops, and CLI/SDK/MCP calls see flushed updates in real time. Passing --exclusive on a FUSE mount assumes a single writer (extending local metadata cache TTLs to 1 hour, prefetching readdir, and batching small writes over 50ms) for near-local-disk throughput; it is a client-side optimization, not a server lock."
+            "text": "On FUSE mounts (Linux default, or macOS --mode=fuse), single-mount sole-writer mode (--exclusive, the FUSE default on main) extends local metadata cache TTLs to 1 hour, prefetches readdir, and batches small writes over 50ms for near-local-disk throughput; it is a client-side optimization, not a server lock. For concurrent multi-mount sharing over FUSE, pass --mode=fuse --exclusive=false on each mount so Server-Sent Events (SSE) cache invalidation stays enabled across agent sandboxes, laptops, and CLI/SDK/MCP calls (default macOS and Windows WebDAV mounts share live state without --exclusive, as WebDAV rejects that flag)."
           }
         },
         {
@@ -124,7 +124,7 @@
                     <div class="faq-copy">
                         <h2>How do single-mount (<code>--exclusive</code>) and multi-mount live sync differ?</h2>
                         <p>
-                            Default <code>drive9 mount</code> (<code>--exclusive=false</code>) keeps Server-Sent Events (SSE) cache invalidation active so multiple agent sandboxes, your laptop, and CLI/SDK/MCP calls observe flushed updates in real time. Passing <code>--exclusive</code> on a FUSE mount assumes a sole writer (<code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> writeback batching) for near-local-disk throughput; it is a client-side optimization, not a server lock. See <a href="/multi-agent-workspaces.html">Single-Mount, Multi-Mount Sync &amp; LayerFS</a>.
+                            On FUSE mounts (Linux default, or macOS <code>--mode=fuse</code>), single-mount sole-writer mode (<code>--exclusive</code>, the FUSE default on <code>main</code>) assumes a sole writer (<code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> writeback batching) for near-local-disk throughput; it is a client-side optimization, not a server lock. For concurrent multi-mount sharing over FUSE, pass <code>--mode=fuse --exclusive=false</code> on each mount so Server-Sent Events (SSE) cache invalidation stays active across agent sandboxes, your laptop, and CLI/SDK/MCP calls (default macOS and Windows WebDAV mounts share live state without <code>--exclusive</code>, as WebDAV rejects that flag). See <a href="/multi-agent-workspaces.html">Single-Mount, Multi-Mount Sync &amp; LayerFS</a>.
                         </p>
                     </div>
                 </section>
