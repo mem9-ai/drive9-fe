@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Single-Mount Speed, Live Multi-Agent Sync &amp; LayerFS — drive9</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="description" content="Run sole-writer coding agents at local-cache speed with drive9 mount --exclusive, synchronize multiple agents in real time via SSE multi-mount FUSE, and isolate competing edits with Copy-on-Write LayerFS branches.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/multi-agent-workspaces.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="Single-Mount Speed, Live Multi-Agent Sync &amp; LayerFS — drive9">
+    <meta property="og:description" content="Sole-writer --exclusive FUSE acceleration, real-time SSE multi-mount agent sync, Copy-on-Write LayerFS branches, and path-scoped handoff tokens in one persistent workspace.">
+    <meta property="og:url" content="https://drive9.ai/multi-agent-workspaces.html">
+    <meta property="og:image" content="https://drive9.ai/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Single-Mount Speed, Live Multi-Agent Sync &amp; LayerFS — drive9">
+    <meta name="twitter:description" content="Sole-writer --exclusive FUSE acceleration, real-time SSE multi-mount agent sync, Copy-on-Write LayerFS branches, and path-scoped handoff tokens in one persistent workspace.">
+    <meta name="twitter:image" content="https://drive9.ai/og-default.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Single-Mount Speed vs. Multi-Mount Live Agent Sync and Copy-on-Write LayerFS in Drive9",
+      "description": "Architecture guide for choosing between sole-writer --exclusive FUSE mounts, real-time SSE multi-mount shared workspaces, Copy-on-Write LayerFS branches, filesystem transactions, and unified runtime execution.",
+      "url": "https://drive9.ai/multi-agent-workspaces.html",
+      "image": "https://drive9.ai/og-default.png",
+      "author": {
+        "@type": "Organization",
+        "name": "Drive9",
+        "url": "https://drive9.ai/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Drive9",
+        "url": "https://drive9.ai/"
+      }
+    }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="page secondary-page">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="drive9 home">drive9</a>
+        </header>
+
+        <article class="secondary-content doc-article">
+            <p class="faq-kicker">Workspace &amp; Concurrency Architecture</p>
+            <h1>Local-disk speed for one agent. Live sync and isolated branches for many.</h1>
+
+            <p class="secondary-intro">
+                Drive9 gives AI agents one persistent POSIX workspace across four distinct concurrency regimes: sole-writer FUSE acceleration (<code>drive9 mount --mode=fuse --exclusive</code>, the FUSE default on <code>main</code>), live multi-mount agent synchronization via Server-Sent Events (<code>drive9 mount --mode=fuse --exclusive=false</code> on FUSE, or default WebDAV on macOS/Windows), Copy-on-Write LayerFS branches (<code>drive9 fs layer</code>), and <a href="/filesystem-transactions.html">atomic multi-file SDK transactions</a> — all backed by the <a href="/unified-runtime.html">unified execution runtime</a>.
+            </p>
+
+            <section>
+                <h2>Which primitive fits which agent workflow?</h2>
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Workflow</th>
+                                <th>Recommended Primitive</th>
+                                <th>Concurrency &amp; Caching Model</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Single coding agent or container build loop with zero external writers</td>
+                                <td><code>drive9 mount --mode=fuse --exclusive</code> (FUSE default on <code>main</code>)</td>
+                                <td><code>1h</code> kernel/local metadata cache TTLs, <code>readdir</code> prefetch, <code>50ms</code> small-file writeback batching (client-side sole-writer optimization)</td>
+                            </tr>
+                            <tr>
+                                <td>Multiple agents / sandboxes writing shards (<code>/runs/job-1/worker-k/</code>) + developer laptop</td>
+                                <td><code>drive9 mount --mode=fuse --exclusive=false</code> (FUSE; or default macOS/Windows WebDAV)</td>
+                                <td>Multi-mount live sync; Server-Sent Events (SSE) invalidate cached directory listings and file blocks across active mounts (do not pass <code>--exclusive</code> on WebDAV)</td>
+                            </tr>
+                            <tr>
+                                <td>Claude Code &amp; Codex patching overlapping files in the same repo</td>
+                                <td><code>drive9 fs layer create/merge</code></td>
+                                <td>Instant Copy-on-Write branch per agent; server write-set conflict check (<code>409 MERGE_CONFLICT</code>) on merge</td>
+                            </tr>
+                            <tr>
+                                <td>SDK agent publishing manifest + notes atomically without torn files</td>
+                                <td><a href="/filesystem-transactions.html"><code>client.transaction(tx =&gt; ...)</code></a></td>
+                                <td>Managed staging Layer + single TiDB metadata commit + auto-abort on error or conflict</td>
+                            </tr>
+                            <tr>
+                                <td>Running shell checks or full test suites without managing VMs</td>
+                                <td><a href="/unified-runtime.html"><code>drive9 exec</code> / <code>client.exec</code></a></td>
+                                <td>Automatic pre-start server routing between lightweight virtual bash (no sandbox startup when eligible) and warm/fresh Linux sandboxes</td>
+                            </tr>
+                            <tr>
+                                <td>Handing one subdirectory to an untrusted subagent or external container</td>
+                                <td><code>drive9 token issue --ttl 1h --allow ...</code></td>
+                                <td>Server-enforced <code>fs_scoped</code> path-prefix capability token without exposing owner API keys</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="single-mount">
+                <h2>1. Single-mount sole-writer speed (<code>drive9 mount --mode=fuse --exclusive</code>)</h2>
+                <p>
+                    When a single coding agent owns a FUSE mount (Linux by default, or macOS with <code>--mode=fuse</code>) and no external mounts, CLI commands, or SDK workers write concurrently, sole-writer mode (the FUSE default on <code>main</code>; passing <code>--mode=fuse --exclusive</code> explicitly works identically across CLI versions) delivers near-local-disk metadata and small-file throughput:
+                </p>
+                <pre class="doc-pre"><code># Sole-writer FUSE acceleration: 1h metadata cache TTLs, readdir prefetch, 50ms writeback batching
+mkdir -p ~/drive9-sole
+drive9 mount --mode=fuse --exclusive :/ ~/drive9-sole
+
+# Flush staged writeback buffers before container exit or sequential handoff
+drive9 mount drain ~/drive9-sole
+drive9 umount --require-drain ~/drive9-sole</code></pre>
+                <p>
+                    <strong>Honest boundary:</strong> <code>--exclusive</code> disables remote SSE cache invalidation and skips multi-mount open/create probes. It is a client-side performance assumption, not a server-enforced exclusive lock — pass <code>--mode=fuse --exclusive=false</code> (or use default macOS/Windows WebDAV without <code>--exclusive</code>) whenever multiple agents or out-of-band API/MCP tools access the workspace concurrently.
+                </p>
+            </section>
+
+            <section id="multi-mount-sync">
+                <h2>2. Multi-mount live agent synchronization (<code>drive9 mount --mode=fuse --exclusive=false</code>)</h2>
+                <p>
+                    Because FUSE mounts default to <code>--exclusive=true</code> on <code>main</code>, pass <code>--mode=fuse --exclusive=false</code> on every concurrent FUSE mount so Server-Sent Events (SSE) push real-time cache invalidations across cloud sandboxes, local mounts, and out-of-band <code>drive9 fs</code>, SDK, or <code>drive9 mcp</code> writes. (Default macOS <code>drive9 mount :/ ~/drive9-shared</code> and Windows <code>drive9 mount :/ X:</code> WebDAV mounts share live state without <code>--exclusive</code>; do not pass <code>--exclusive</code> to WebDAV, which rejects that flag.)
+                </p>
+                <pre class="doc-pre"><code># Concurrent FUSE mounts (Linux or macOS with FUSE): opt into shared SSE mode explicitly
+drive9 mount --mode=fuse --exclusive=false :/ ~/drive9-shared
+
+# Worker A flushes writes to the server; connected peer mounts invalidate stale caches via SSE
+echo '{"status":"passed"}' &gt; ~/drive9-shared/runs/job-1/worker-a/result.json
+drive9 mount drain ~/drive9-shared</code></pre>
+                <p>
+                    <strong>Honest boundary:</strong> <code>drive9 mount drain</code> confirms the writer's staged FUSE buffers have landed on the server (connected readers then invalidate cached entries asynchronously via SSE and fetch fresh data on access). Shared mounts do not auto-merge concurrent text edits to the exact same file path (last-write / CAS revision rules apply) — use disjoint worker subdirectories on shared mounts, or isolate overlapping edits in LayerFS branches below.
+                </p>
+            </section>
+
+            <section id="layerfs">
+                <h2>3. Competing coding agents with Copy-on-Write LayerFS (<code>drive9 fs layer</code>)</h2>
+                <p>
+                    Instead of letting parallel coding agents collide on <code>.git/index.lock</code> or overwrite each other's build outputs, give each attempt an instant Copy-on-Write branch — and test each branch directly through a FUSE mount or <a href="/unified-runtime.html"><code>drive9 exec --layer</code></a>:
+                </p>
+                <pre class="doc-pre"><code>drive9 fs layer create --name agent-a :/
+drive9 fs layer create --name agent-b :/
+
+# Mount a branch via FUSE, write via CLI, or run tests remotely
+drive9 mount --mode=fuse --layer agent-a ./work-a
+drive9 fs cp --layer agent-b ./candidate.patch :/repo/candidate.patch
+drive9 exec --layer agent-a -w repo 'go test ./...'
+
+# Release writable layer mount lease, inspect changed paths, merge winner, and discard loser
+drive9 umount --require-drain ./work-a
+drive9 fs layer inspect agent-a
+drive9 fs layer merge agent-a
+drive9 fs layer rm agent-b</code></pre>
+            </section>
+
+            <section id="scoped-tokens">
+                <h2>4. Least-privilege handoffs &amp; MCP integration (<code>token issue</code> &amp; <code>mcp</code>)</h2>
+                <p>
+                    Write short-lived scoped tokens into mode <code>0700</code> directories (so raw credentials never enter LLM stdout logs), or connect Claude Code, Codex, Cursor, and OpenHands via the built-in 10-tool stdio MCP server:
+                </p>
+                <pre class="doc-pre"><code># Mint a 1-hour token restricted to /repo in a fresh private directory
+TOKEN_DIR="$(mktemp -d)" &amp;&amp; chmod 700 "$TOKEN_DIR"
+(umask 077 &amp;&amp; drive9 token issue --ttl 1h \
+  --allow /:pseudoroot \
+  --allow /repo:read,list,write \
+  --print &gt; "$TOKEN_DIR/handoff.token")
+
+# Revoke anytime from the workspace owner context
+drive9 token revoke --api-key-file "$TOKEN_DIR/handoff.token"
+
+# Start built-in stdio MCP server (use an fs_scoped context for untrusted subagents)
+drive9 mcp --read-only --root /repo</code></pre>
+            </section>
+        </article>
+
+        <footer>
+            <div class="footer-brand">drive9</div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/">Home</a>
+                <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <span class="footer-sep">/</span>
+                <a href="/unified-runtime.html">Runtime</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
+                <span class="footer-sep">/</span>
+                <a href="/sdk.html">SDK</a>
+                <span class="footer-sep">/</span>
+                <a href="/security.html">Security</a>
+                <span class="footer-sep">/</span>
+                <a href="/faq.html">FAQ</a>
+                <span class="footer-sep">/</span>
+                <a href="/changelog.html">Changelog</a>
+                <span class="footer-sep">/</span>
+                <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
+            </nav>
+            <a class="powered-by" href="https://www.pingcap.com?utm_source=drive9&utm_medium=referral" target="_blank" rel="noreferrer">Powered by TiDB Cloud <img src="/tidb-logo.svg" alt="TiDB Cloud" width="20" height="23"></a>
+            <p class="footer-tagline">drive9.ai. Persistent workspace filesystem and unified runtime for AI agents.</p>
+        </footer>
+    </main>
+</body>
+</html>

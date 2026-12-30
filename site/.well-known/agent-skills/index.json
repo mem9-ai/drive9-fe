@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "skills": [
+    {
+      "name": "drive9",
+      "version": "0.3.1",
+      "description": "Persistent workspace filesystem and unified execution runtime for AI agents: single-mount --exclusive FUSE acceleration, real-time SSE multi-mount agent sync, Copy-on-Write LayerFS branches, atomic multi-file client.transaction commits, auto-routed runtime (drive9 exec / just-bash and Linux sandboxes), path-scoped tokens, and stdio MCP.",
+      "url": "https://drive9.ai/skill.md",
+      "repository": "https://github.com/mem9-ai/drive9",
+      "documentation": "https://drive9.ai/llms-full.txt"
+    }
+  ]
+}

@@ -5,7 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FAQ — drive9</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Frequently asked questions about drive9 durability, setup, agent requirements, security, and operating boundaries.">
+    <meta name="description" content="Frequently asked questions about Drive9 single-mount --exclusive speed, live multi-mount SSE agent sync, Copy-on-Write LayerFS branches, filesystem transactions, unified runtime routing, and security.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/faq.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="FAQ — drive9">
+    <meta property="og:description" content="Frequently asked questions about Drive9 single-mount --exclusive speed, live multi-mount SSE agent sync, LayerFS branches, filesystem transactions, unified runtime routing, and security.">
+    <meta property="og:url" content="https://drive9.ai/faq.html">
+    <meta property="og:image" content="https://drive9.ai/og-default.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="FAQ — drive9">
+    <meta name="twitter:description" content="Frequently asked questions about Drive9 single-mount --exclusive speed, live multi-mount SSE agent sync, LayerFS branches, filesystem transactions, unified runtime routing, and security.">
+    <meta name="twitter:image" content="https://drive9.ai/og-default.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is drive9?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "drive9 is an open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage. It provides one durable /workspace across single-mount --exclusive local speed, real-time SSE multi-mount agent sync, Copy-on-Write LayerFS branches and atomic transactions, and an auto-routed runtime spanning virtual bash and full Linux sandboxes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What makes drive9 different from sandbox local disks or raw S3/NFS mounts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sandbox local disks vanish on container teardown and cannot sync across agents; raw object storage and NFS lack Copy-on-Write agent branches, multi-file transactions, and unified command execution. Drive9 combines POSIX FUSE mounts (both sole-writer --exclusive speed and live SSE multi-mount sync), instant LayerFS branches with 409 MERGE_CONFLICT checks, atomic client.transaction commits, path-scoped tokens, and one drive9 exec / client.exec runtime API."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do single-mount (--exclusive) and multi-mount live agent sync differ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On FUSE mounts (Linux default, or macOS --mode=fuse), single-mount sole-writer mode (--exclusive, the FUSE default on main) extends local metadata cache TTLs to 1 hour, prefetches readdir, and batches small writes over 50ms for near-local-disk throughput; it is a client-side optimization, not a server lock. For concurrent multi-mount sharing over FUSE, pass --mode=fuse --exclusive=false on each mount so Server-Sent Events (SSE) cache invalidation stays enabled across agent sandboxes, laptops, and CLI/SDK/MCP calls (default macOS and Windows WebDAV mounts share live state without --exclusive, as WebDAV rejects that flag)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does drive9's unified runtime route between virtual bash and a full sandbox?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Through one command interface (drive9 exec in CLI, client.exec in TypeScript, Client.Exec in Go), a runtime-enabled server preflights command arguments and supported literal file operands before execution starts. Eligible lightweight inspections can run in the lightweight virtual-shell executor without starting a sandbox, while full toolchains (git, npm, pytest, go) or large files route to a warm or --fresh Linux sandbox mounted at /workspace. TypeScript hosts can also mount Drive9Fs (drive9/just-bash) in-process against the same workspace."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does drive9 prevent partial writes when an agent fails or conflicts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use client.transaction in the TypeScript or Go SDK (or explicit Copy-on-Write LayerFS branches via drive9 fs layer) to stage multi-file edits off the main workspace. Pre-commit errors and 409 MERGE_CONFLICT rejections discard staged writes so half-finished files never leak onto main."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Give your coding agent the instruction from the homepage: read https://drive9.ai/skill.md and install drive9 for itself. For manual setup, run curl -fsSL https://drive9.ai/install.sh | sh and drive9 create."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data secure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Traffic is encrypted in transit, workspaces are tenant-isolated, untrusted subagents can be restricted with server-enforced fs_scoped tokens (drive9 token issue), and Vault secrets use per-tenant encryption keys. See https://drive9.ai/security.html for full boundaries."
+          }
+        }
+      ]
+    }
+    </script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,7 +95,7 @@
             <h1>Frequently asked questions.</h1>
 
             <p class="secondary-intro faq-intro">
-                Core questions about durability, setup, security, and operating boundaries.
+                Core questions about single-mount vs. multi-mount concurrency, LayerFS transactions, unified runtime routing, setup, and security boundaries.
             </p>
 
             <div class="faq-list">
@@ -28,7 +104,7 @@
                     <div class="faq-copy">
                         <h2>What is drive9?</h2>
                         <p>
-                            drive9 is a persistent filesystem for AI agents. It gives agents a durable workspace for files that survive across sessions and repeated runs.
+                            drive9 is an open-source (Apache-2.0) persistent workspace filesystem and unified execution runtime for AI agents, built on TiDB and object storage. It provides one durable <code>/workspace</code> across single-mount <code>--exclusive</code> speed, live multi-mount SSE agent sync, Copy-on-Write LayerFS branches and atomic transactions, and an auto-routed runtime spanning virtual bash and full Linux sandboxes.
                         </p>
                     </div>
                 </section>
@@ -36,9 +112,9 @@
                 <section class="faq-item">
                     <p class="faq-number">02</p>
                     <div class="faq-copy">
-                        <h2>What makes drive9 different?</h2>
+                        <h2>What makes drive9 different from sandbox disks or raw S3/NFS?</h2>
                         <p>
-                            drive9 gives agents a local folder that outlives the sandbox. File operations stay familiar, while persistence is backed by tenant-isolated, durable S3-compatible object storage with configurable encryption policies.
+                            Sandbox local disks disappear on teardown and cannot sync across agents; raw object storage and NFS lack instant Copy-on-Write agent branches, multi-file transactions, and integrated command routing. Drive9 combines POSIX mounts, <a href="/multi-agent-workspaces.html">live SSE multi-agent sync &amp; LayerFS branches</a>, <a href="/filesystem-transactions.html"><code>client.transaction</code></a>, path-scoped capability tokens, and <a href="/unified-runtime.html">unified runtime execution</a>.
                         </p>
                     </div>
                 </section>
@@ -46,9 +122,9 @@
                 <section class="faq-item">
                     <p class="faq-number">03</p>
                     <div class="faq-copy">
-                        <h2>How do I get started?</h2>
+                        <h2>How do single-mount (<code>--exclusive</code>) and multi-mount live sync differ?</h2>
                         <p>
-                            Give your agent the instruction from the homepage: read <a href="https://drive9.ai/skill.md">https://drive9.ai/skill.md</a> and install drive9 for itself. If you want to set it up manually, run <code>curl -fsSL https://drive9.ai/install.sh | sh</code>.
+                            On FUSE mounts (Linux default, or macOS <code>--mode=fuse</code>), single-mount sole-writer mode (<code>--exclusive</code>, the FUSE default on <code>main</code>) assumes a sole writer (<code>1h</code> metadata cache TTLs, <code>readdir</code> prefetch, and <code>50ms</code> writeback batching) for near-local-disk throughput; it is a client-side optimization, not a server lock. For concurrent multi-mount sharing over FUSE, pass <code>--mode=fuse --exclusive=false</code> on each mount so Server-Sent Events (SSE) cache invalidation stays active across agent sandboxes, your laptop, and CLI/SDK/MCP calls (default macOS and Windows WebDAV mounts share live state without <code>--exclusive</code>, as WebDAV rejects that flag). See <a href="/multi-agent-workspaces.html">Single-Mount, Multi-Mount Sync &amp; LayerFS</a>.
                         </p>
                     </div>
                 </section>
@@ -56,9 +132,9 @@
                 <section class="faq-item">
                     <p class="faq-number">04</p>
                     <div class="faq-copy">
-                        <h2>What does an agent need to use drive9?</h2>
+                        <h2>How does the unified runtime route between virtual bash and a full sandbox?</h2>
                         <p>
-                            An agent needs the ability to read the skill file, run shell commands during setup, and use the workspace credentials you provide.
+                            Through one interface (<code>drive9 exec</code>, <code>client.exec</code> in TypeScript, or <code>Client.Exec</code> in Go), a runtime-enabled server preflights command arguments and supported literal file operands before start. Eligible lightweight inspections (such as <code>cat notes/web.txt</code>) execute without starting a sandbox in the remote virtual-shell executor, while full toolchains (<code>npm test</code>, <code>pytest</code>, <code>go test</code>) or large files route to a warm or <code>--fresh</code> Linux sandbox on <code>/workspace</code>. Node.js/TypeScript hosts can also mount <code>drive9/just-bash</code> in-process. See <a href="/unified-runtime.html">Unified Runtime</a>.
                         </p>
                     </div>
                 </section>
@@ -66,9 +142,9 @@
                 <section class="faq-item">
                     <p class="faq-number">05</p>
                     <div class="faq-copy">
-                        <h2>Is my data secure?</h2>
+                        <h2>How does drive9 prevent partial writes when an agent fails or conflicts?</h2>
                         <p>
-                            Traffic is encrypted in transit. Workspaces are tenant-isolated and access-controlled. Vault secrets receive additional protections. See <a href="/security.html">Security &amp; Privacy</a> for the full scope and boundaries.
+                            Use <a href="/filesystem-transactions.html"><code>client.transaction</code></a> in the TypeScript or Go SDK (or explicit Copy-on-Write branches via <a href="/multi-agent-workspaces.html#layerfs"><code>drive9 fs layer</code></a>) to stage multi-file edits off the main workspace. Pre-commit errors and <code>409 MERGE_CONFLICT</code> rejections discard staged writes so half-finished files do not leak onto <code>main</code>.
                         </p>
                     </div>
                 </section>
@@ -76,9 +152,19 @@
                 <section class="faq-item">
                     <p class="faq-number">06</p>
                     <div class="faq-copy">
-                        <h2>What happens after data is handed to an agent?</h2>
+                        <h2>How do I get started?</h2>
                         <p>
-                            drive9 protects storage, transport, and access boundaries before data reaches the agent process. Once data is intentionally provided to an agent, the agent and its runtime environment are responsible for how that data is used.
+                            Give your agent the instruction from the homepage: read <a href="https://drive9.ai/skill.md">https://drive9.ai/skill.md</a> and install drive9 for itself. For manual setup, run <code>curl -fsSL https://drive9.ai/install.sh | sh</code> and <code>drive9 create</code>.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="faq-item">
+                    <p class="faq-number">07</p>
+                    <div class="faq-copy">
+                        <h2>Is my data secure, and what happens after data is handed to an agent?</h2>
+                        <p>
+                            Traffic is encrypted in transit, workspaces are tenant-isolated, untrusted subagents can be restricted server-side via <code>drive9 token issue</code>, and Vault secrets use per-tenant encryption keys. Once data is intentionally provided to an agent process, the agent and its host environment govern how that data is used. See <a href="/security.html">Security &amp; Privacy</a>.
                         </p>
                     </div>
                 </section>
@@ -90,16 +176,22 @@
             <nav class="footer-links" aria-label="Footer">
                 <a href="/">Home</a>
                 <span class="footer-sep">/</span>
-                <a href="/security.html">Security</a>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <span class="footer-sep">/</span>
+                <a href="/unified-runtime.html">Runtime</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
                 <span class="footer-sep">/</span>
                 <a href="/sdk.html">SDK</a>
+                <span class="footer-sep">/</span>
+                <a href="/security.html">Security</a>
                 <span class="footer-sep">/</span>
                 <a href="/changelog.html">Changelog</a>
                 <span class="footer-sep">/</span>
                 <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
             </nav>
             <a class="powered-by" href="https://www.pingcap.com?utm_source=drive9&utm_medium=referral" target="_blank" rel="noreferrer">Powered by TiDB Cloud <img src="/tidb-logo.svg" alt="TiDB Cloud" width="20" height="23"></a>
-            <p class="footer-tagline">drive9.ai. Unlimited storage for AI agents.</p>
+            <p class="footer-tagline">drive9.ai. Persistent workspace filesystem and unified runtime for AI agents.</p>
         </footer>
     </main>
 </body>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Agent Runtime: Auto-Routing Virtual Bash &amp; Sandboxes — drive9</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="description" content="Run AI agent commands through one unified Drive9 runtime interface (drive9 exec, client.exec, and drive9/just-bash). Server preflight automatically routes between a lightweight virtual shell (no sandbox startup when eligible) and warm or fresh Linux sandboxes over /workspace.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://drive9.ai/unified-runtime.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Drive9">
+    <meta property="og:title" content="Unified Agent Runtime: Auto-Routing Virtual Bash &amp; Sandboxes — drive9">
+    <meta property="og:description" content="One execution API over /workspace: automatic pre-start routing between instant virtual bash and warm or fresh Linux sandboxes, plus in-process drive9/just-bash mounting.">
+    <meta property="og:url" content="https://drive9.ai/unified-runtime.html">
+    <meta property="og:image" content="https://drive9.ai/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Unified Agent Runtime: Auto-Routing Virtual Bash &amp; Sandboxes — drive9">
+    <meta name="twitter:description" content="One execution API over /workspace: automatic pre-start routing between instant virtual bash and warm or fresh Linux sandboxes, plus in-process drive9/just-bash mounting.">
+    <meta name="twitter:image" content="https://drive9.ai/og-default.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Unified AI Agent Runtime: Auto-Routing Virtual Bash and Linux Sandboxes Behind One Interface",
+      "description": "How Drive9 unifies lightweight virtual-shell execution (just-bash) and full warm/fresh Linux sandboxes behind a single drive9 exec / client.exec interface over /workspace.",
+      "url": "https://drive9.ai/unified-runtime.html",
+      "image": "https://drive9.ai/og-default.png",
+      "author": {
+        "@type": "Organization",
+        "name": "Drive9",
+        "url": "https://drive9.ai/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Drive9",
+        "url": "https://drive9.ai/"
+      },
+      "about": [
+        "AI agent execution runtime",
+        "Virtual bash and Linux sandboxes",
+        "Persistent agent workspaces",
+        "Copy-on-Write LayerFS"
+      ]
+    }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="page secondary-page">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="drive9 home">drive9</a>
+        </header>
+
+        <article class="secondary-content doc-article">
+            <p class="faq-kicker">Unified Execution Runtime</p>
+            <h1>One runtime interface. Instant virtual bash or full Linux sandboxes.</h1>
+
+            <p class="secondary-intro">
+                Drive9 exposes a single command-execution interface (<code>drive9 exec</code> in the CLI, <code>client.exec</code> in TypeScript, and <code>Client.Exec</code> in Go) against your persistent <code>/workspace</code>. Before starting a command, a runtime-enabled server automatically preflights arguments and file operands to select either a lightweight virtual shell (without starting a sandbox when eligible) or a warm/fresh Linux sandbox — without requiring you to create, mount, or clean up containers.
+            </p>
+
+            <section>
+                <h2>Why unify virtual bash and full sandboxes?</h2>
+                <p>
+                    Agent harnesses typically split execution across two incompatible stacks: an in-memory virtual shell (such as <code>just-bash</code>) that starts instantly but loses files on restart and cannot run compilers, or heavy cloud sandboxes that pay container boot and workspace-sync overhead even for a simple <code>cat</code>. Drive9 binds both execution modes to the exact same durable <code>/workspace</code> tree and <a href="/multi-agent-workspaces.html#layerfs">LayerFS branches</a>.
+                </p>
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Execution Path</th>
+                                <th>How It Is Selected</th>
+                                <th>Startup &amp; Toolchain Profile</th>
+                                <th>Workspace Persistence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Remote Lightweight Executor</strong><br>(<code>drive9 exec</code> / <code>client.exec</code>)</td>
+                                <td>Automatic server preflight when command, arguments, and literal file sizes fit lightweight rules &amp; budgets</td>
+                                <td>No sandbox startup required when eligible; bounded file &amp; matching budgets</td>
+                                <td>Reads &amp; writes persist directly in <code>/workspace</code> (or selected <code>--layer</code>)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Remote Full Linux Sandbox</strong><br>(<code>drive9 exec</code> / <code>client.exec</code>)</td>
+                                <td>Automatic server preflight for toolchains, shell pipelines outside lightweight rules, large literal files, or <code>--fresh</code></td>
+                                <td>Full Linux user <code>agent</code> (<code>git</code>, <code>npm</code>, <code>pip</code>, <code>go</code>); <code>10m</code> default warm reuse (<code>a warm sandbox</code> / <code>a new sandbox</code>)</td>
+                                <td><code>/workspace</code> persists in Drive9; <code>/tmp</code> &amp; installed packages persist across warm reuse only</td>
+                            </tr>
+                            <tr>
+                                <td><strong>In-Process Virtual Shell</strong><br>(<code>drive9/just-bash</code> <code>Drive9Fs</code>)</td>
+                                <td>Embedded directly inside a Node.js / TypeScript agent host process</td>
+                                <td>In-process <code>just-bash</code> interpreter with host network guards kept intact</td>
+                                <td>Write-through HTTP persistence to the exact same remote <code>/workspace</code> files</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section>
+                <h2>1. CLI execution &amp; automatic pre-start routing (<code>drive9 exec</code>)</h2>
+                <p>
+                    Run commands from anywhere with <code>-w</code>, or run directly inside a local Linux/macOS FUSE mount so pending local edits are uploaded automatically before the remote command starts. Pass <code>-v</code> to inspect which backend the server chose, working directory, and duration:
+                </p>
+                <pre class="doc-pre"><code># Inside a local FUSE mount: auto-drains pending local writes and matches your subdirectory
+cd ~/drive9-workspace/repo
+drive9 exec npm test
+
+# Explicit remote workspace path (-v displays the selected backend)
+drive9 exec -v -w repo cat notes/web.txt            # passes lightweight preflight -> runs without starting a sandbox
+drive9 exec -v -w repo 'npm test'                   # toolchain run    -> runs in a new or warm sandbox
+
+# Isolate test runs on a clean sandbox, read-only view, or Copy-on-Write LayerFS branch
+drive9 exec --fresh --read-only -w repo 'pytest -q'
+drive9 exec --layer agent-a -w repo 'go test ./...'</code></pre>
+            </section>
+
+            <section>
+                <h2>2. TypeScript &amp; Go SDK unified runtime (<code>client.exec</code> / <code>Client.Exec</code>)</h2>
+                <p>
+                    Custom agent orchestrators call the exact same streaming runtime endpoint programmatically, with typed handling for concurrency limits (<code>isRuntimeBusy</code>) and unconfirmed transport drops (<code>isRuntimeOutcomeUnknown</code>):
+                </p>
+                <pre class="doc-pre"><code>import {
+  Client,
+  isRuntimeBusy,
+  isRuntimeOutcomeUnknown,
+} from "drive9";
+
+const client = Client.defaultClient();
+
+try {
+  const result = await client.exec(
+    {
+      command: "npm test",
+      workspace: { root: "/repo", layer_id: layerId, read_only: false },
+      timeout_ms: 120_000,
+    },
+    {
+      onStarted: (ev) =&gt; console.error(`execution=${ev.executionId} sandbox=${ev.sandbox || "lightweight"}`),
+      onStdout: (chunk) =&gt; process.stdout.write(chunk),
+      onStderr: (chunk) =&gt; process.stderr.write(chunk),
+    },
+  );
+  console.log("exitCode:", result.exitCode, "durationMs:", result.durationMs);
+} catch (err) {
+  if (isRuntimeBusy(err)) {
+    // Tenant concurrency limit reached before start; nothing executed, safe to back off and retry.
+  } else if (isRuntimeOutcomeUnknown(err)) {
+    // Stream dropped after dispatch; inspect /workspace before re-running mutating commands.
+  }
+  throw err;
+}</code></pre>
+                <p>
+                    Go services use the matching <code>c.Exec(ctx, client.ExecRequest{...}, client.ExecOptions{...})</code> method in <a href="https://github.com/mem9-ai/drive9/blob/main/pkg/client/runtime.go" target="_blank" rel="noreferrer"><code>pkg/client/runtime.go</code></a>, plus <code>GetRuntimeCapabilities</code> and <code>CancelRuntimeExecution</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. In-process <code>just-bash</code> backed by the same <code>/workspace</code></h2>
+                <p>
+                    When your Node.js or TypeScript agent embeds <code>just-bash</code> directly in-process for sub-millisecond shell loops, mount <code>Drive9Fs</code> from <code>drive9/just-bash</code> at <code>/workspace</code>. Every write resolves only after persisting to Drive9, so a remote Linux sandbox (<code>drive9 exec</code> or <a href="/multi-agent-workspaces.html"><code>drive9 mount</code></a>) can immediately compile or test the files your virtual shell just wrote:
+                </p>
+                <pre class="doc-pre"><code>import { Bash, InMemoryFs, MountableFs } from "just-bash";
+import { Client } from "drive9";
+import { Drive9Fs } from "drive9/just-bash";
+
+const client = new Client(serverURL, scopedOrOwnerToken);
+const fs = new MountableFs({ base: new InMemoryFs() });
+fs.mount("/workspace", new Drive9Fs(client, { root: "/repo" }));
+
+const bash = new Bash({ fs, cwd: "/workspace" });
+const out = await bash.exec("cat notes/web.txt | grep -i ready");</code></pre>
+            </section>
+
+            <section>
+                <h2>Exact operational boundaries</h2>
+                <div class="doc-callout">
+                    <p>
+                        <strong>1. Pre-start routing, never silent mid-command re-execution:</strong> The server chooses between the lightweight executor and a sandbox <em>before</em> the command starts (checking command arguments and supported literal file operands). If a running command creates files exceeding the lightweight executor's budget or hits a resource cap, it exits with status <code>125</code> rather than silently re-running a partially applied mutation in a sandbox.
+                    </p>
+                    <p>
+                        <strong>2. Exit status &amp; retry discipline:</strong> Completed commands return their own exit code. Shell-convention statuses distinguish runtime conditions: <code>124</code> (timeout), <code>125</code> (executor failure or resource limit), <code>130</code> (canceled/detached), and <code>255</code> (<code>RuntimeOutcomeUnknownError</code> — reconcile <code>/workspace</code> before retrying).
+                    </p>
+                    <p>
+                        <strong>3. Server enablement, credentials &amp; local mount drain:</strong> <code>drive9 exec</code> requires remote execution to be enabled on the connected Drive9 server and requires workspace owner credentials (delegated <code>fs_scoped</code> tokens cannot run remote commands; inside sandboxes, the server mounts with <code>--no-persist-credentials</code> so API keys stay in mount-process memory and never touch disk or guest <code>env</code>). Passing <code>-w &lt;path&gt;</code> (required on WebDAV mounts or outside a local mount) targets remote server state directly without draining local FUSE writeback buffers first.
+                    </p>
+                </div>
+            </section>
+        </article>
+
+        <footer>
+            <div class="footer-brand">drive9</div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/">Home</a>
+                <span class="footer-sep">/</span>
+                <a href="/multi-agent-workspaces.html">Workspaces</a>
+                <span class="footer-sep">/</span>
+                <a href="/unified-runtime.html">Runtime</a>
+                <span class="footer-sep">/</span>
+                <a href="/filesystem-transactions.html">Transactions</a>
+                <span class="footer-sep">/</span>
+                <a href="/sdk.html">SDK</a>
+                <span class="footer-sep">/</span>
+                <a href="/security.html">Security</a>
+                <span class="footer-sep">/</span>
+                <a href="/faq.html">FAQ</a>
+                <span class="footer-sep">/</span>
+                <a href="/changelog.html">Changelog</a>
+                <span class="footer-sep">/</span>
+                <a href="https://github.com/mem9-ai/drive9" target="_blank" rel="noreferrer">GitHub</a>
+            </nav>
+            <a class="powered-by" href="https://www.pingcap.com?utm_source=drive9&utm_medium=referral" target="_blank" rel="noreferrer">Powered by TiDB Cloud <img src="/tidb-logo.svg" alt="TiDB Cloud" width="20" height="23"></a>
+            <p class="footer-tagline">drive9.ai. Persistent workspace filesystem and unified runtime for AI agents.</p>
+        </footer>
+    </main>
+</body>
+</html>
